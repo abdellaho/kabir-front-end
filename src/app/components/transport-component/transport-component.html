@@ -95,22 +95,22 @@
                                 @if (typeOfList === 0) {
                                     @if (role.canModify) {
                                         <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded
-                                            [title]="msg.buttons.modifier" />
+                                            [title]="msg.buttons.modifier" [disabled]="!canModifyRepertoire(p)" />
                                         <p-button (click)="recupperer(3, p)" icon="pi pi-warehouse" severity="warn" rounded
-                                            [title]="msg.buttons.archiver" />
+                                            [title]="msg.buttons.archiver" [disabled]="!canModifyRepertoire(p)" />
                                     }
                                     @if (role.canDelete) {
                                         <p-button (click)="recupperer(4, p)" icon="pi pi-trash" severity="danger" rounded
-                                            [title]="msg.buttons.supprimer" [disabled]="!p.canDelete" />
+                                            [title]="msg.buttons.supprimer" [disabled]="!canDeleteRepertoire(p)" />
                                     }
                                 }
                                 @if (typeOfList === 1 && role.canModify) {
                                     <p-button (click)="recupperer(5, p)" icon="pi pi-times-circle" severity="help" rounded
-                                        [title]="msg.buttons.desarchiver" />
+                                        [title]="msg.buttons.desarchiver" [disabled]="!canModifyRepertoire(p)" />
                                 }
                                 @if (typeOfList === 2 && role.canDelete) {
                                     <p-button (click)="recupperer(6, p)" icon="pi pi-times-circle" severity="help" rounded
-                                        [title]="msg.buttons.restaurer" />
+                                        [title]="msg.buttons.restaurer" [disabled]="!canModifyRepertoire(p)" />
                                 }
                             </div>
                         </td>

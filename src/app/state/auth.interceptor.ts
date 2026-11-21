@@ -5,7 +5,7 @@ import { catchError, throwError, BehaviorSubject, filter, take, switchMap } from
 import { AuthSecurityService } from './auth-security-service';
 
 let isRefreshing = false;
-const refreshTokenSubject = new BehaviorSubject<any>(null);
+let refreshTokenSubject = new BehaviorSubject<any>(null);
 
 export const authInterceptorFn: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthSecurityService);
@@ -20,6 +20,11 @@ export const authInterceptorFn: HttpInterceptorFn = (req, next) => {
       'X-Frame-Options': 'DENY'
     }
   });
+
+  // The refresh call must never enter the 401 handler (it would wait for itself -> deadlock)
+  if (req.url.includes('/auth/refresh-token')) {
+    return next(secureReq);
+  }
 
   // Add authentication token
   const token = authService.getToken();
@@ -48,6 +53,8 @@ export const authInterceptorFn: HttpInterceptorFn = (req, next) => {
             }),
             catchError(err => {
               isRefreshing = false;
+              refreshTokenSubject.error(err);
+              refreshTokenSubject = new BehaviorSubject<any>(null);
               authService.clearAuth();
               return throwError(() => err);
             })

@@ -18,7 +18,7 @@
             <div class="flex flex-col md:flex-row w-full">
                 <p-floatlabel variant="on" class="w-full">
                     <p-date-picker id="dateBl" formControlName="dateBl" [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" required 
-                    [ngClass]="{ 'ng-invalid ng-dirty': formGroup.get('dateBl')?.invalid }" />
+                    [ngClass]="{ 'ng-invalid ng-dirty': formGroup.get('dateBl')?.invalid }" inputStyleClass="w-full" />
                     <label for="dateBl">{{ msg.components.livraison.dateBl }}</label>
                 </p-floatlabel>
             </div>
@@ -119,7 +119,7 @@
                     <p-floatlabel variant="on" class="w-full">
                         <p-date-picker id="dateReglement" formControlName="dateReglement" appendTo="body"
                             [ngClass]="{ 'ng-invalid ng-dirty': formGroup.get('dateReglement')?.invalid }"
-                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" />
+                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" inputStyleClass="w-full" />
                         <label for="dateReglement">{{ msg.components.livraison.dateReglement }}</label>
                     </p-floatlabel>
 
@@ -184,7 +184,7 @@
                 <div class="flex flex-col gap-4 w-full">
                     <p-floatlabel variant="on" class="w-full">
                         <p-date-picker id="dateReglement2" formControlName="dateReglement2" appendTo="body"
-                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" />
+                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" inputStyleClass="w-full" />
                         <label for="dateReglement2">{{ msg.components.livraison.dateReglement2 }}</label>
                     </p-floatlabel>
 
@@ -249,7 +249,7 @@
                 <div class="flex flex-col gap-4 w-full">
                     <p-floatlabel variant="on" class="w-full">
                         <p-date-picker id="dateReglement3" formControlName="dateReglement3" appendTo="body"
-                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" />
+                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" inputStyleClass="w-full" />
                         <label for="dateReglement3">{{ msg.components.livraison.dateReglement3 }}</label>
                     </p-floatlabel>
 
@@ -314,7 +314,7 @@
                 <div class="flex flex-col gap-4 w-full">
                     <p-floatlabel variant="on" class="w-full">
                         <p-date-picker id="dateReglement4" formControlName="dateReglement4" appendTo="body"
-                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" />
+                            [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" inputStyleClass="w-full" />
                         <label for="dateReglement4">{{ msg.components.livraison.dateReglement4 }}</label>
                     </p-floatlabel>
 
@@ -408,7 +408,9 @@
 
                     <!-- Buttons: 2/12 -->
                     <div class="w-full md:w-2/12 flex flex-col md:flex-row gap-2">
-                        <button pRipple pButton [label]="msg.buttons.facturer" icon="pi pi-check" class="p-button-info"></button>
+                        @if (canFacturer()) {
+                            <button pRipple pButton [label]="msg.buttons.facturer" icon="pi pi-check" class="p-button-info" (click)="viderAjouterFacture()"></button>
+                        }
                         <button pRipple pButton
                             [label]="livraison.reglerNonRegler === 0 ? msg.buttons.nonRegler : msg.buttons.regler"
                             [icon]="livraison.reglerNonRegler === 0 ? 'pi pi-times' : 'pi pi-check'"
@@ -551,6 +553,9 @@
                         <p-floatlabel variant="on" class="w-full">
                             <p-inputNumber formControlName="qteLivrer" id="qteLivrer" inputId="qteLivrer" [min]="1" (onBlur)="onChangeMontantProduit()" class="w-full" />
                             <label for="qteLivrer">{{ msg.components.livraison.stock.qteLivrer }}</label>
+                            @if (formGroupStock.errors?.['qteLivrerMustBeDifferentFromZero']) {
+                                <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.qteLivrerMustBeDifferentFromZero }}</p-message>
+                            }
                         </p-floatlabel>
                     </div>
 
@@ -611,4 +616,12 @@
         <button pButton pRipple [label]="msg.buttons.valider" icon="pi pi-check" class="p-button-success"
             (click)="deleteDetLivraison()" [disabled]="!detLivraisonSelected || !detLivraisonSelected.stockId"></button>
     </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="dialogFacturer" [header]="`${msg.messages.miseAJour} ${msg.components.facture.label}`" [modal]="true" [style]="{ width: '90%' }">
+    @if (factureData) {
+        <div style="margin-top: 1ch;">
+            <app-facture-update-component [factureData]="factureData" (onSaveSuccess)="onFactureSaved()" (onClose)="dialogFacturer = false"></app-facture-update-component>
+        </div>
+    }
 </p-dialog>

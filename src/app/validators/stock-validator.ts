@@ -87,12 +87,20 @@ export const StockValidator: ValidatorFn = (control: AbstractControl): Validatio
         }
     };
 
+    // A remise is negative when the minimum price is above the normal PV.
+    const validateAgainstPvttc = (curr: number, keyCurr: string) => {
+        if (curr > 0 && pvttc && pvttc.value !== null && pvttc.value > 0 && curr > pvttc.value) {
+            addError(`${keyCurr}MustBeLessThanPvttc`);
+        }
+    };
+
     /* ------------------ Validate Remise/Qte ------------------ */
 
     remiseLevels.forEach((lvl, i) => {
         validateSingle(lvl.r!.value, `prixVentMin${lvl.key}`);
         //validatePair(lvl.r!.value, lvl.q!.value, `prixVentMin${lvl.key}`, `qtePVMin${lvl.key}`);
         validateWithPrixVenteTTC(lvl.r!.value, `prixVentMin${lvl.key}`);
+        validateAgainstPvttc(lvl.r!.value, `prixVentMin${lvl.key}`);
 
         if (i < remiseLevels.length - 1) {
             const next = remiseLevels[i + 1];

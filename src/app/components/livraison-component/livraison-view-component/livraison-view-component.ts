@@ -28,15 +28,13 @@ import { StockService } from '@/services/stock/stock-service';
 import { PersonnelService } from '@/services/personnel/personnel-service';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
 import { areInTheSameDay, arrayToMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate } from '@/shared/classes/generic-methods';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { catchError, finalize, firstValueFrom, of } from 'rxjs';
 import { RepertoireService } from '@/services/repertoire/repertoire-service';
 import { Repertoire } from '@/models/repertoire';
 import { TypeSearch } from '@/shared/enums/type-search';
 import { filteredTypeReglement } from '@/shared/enums/type-reglement';
 import { FactureData, initFactureData } from '@/shared/classes/facture-data';
-import { Facture, initObjectFacture } from '@/models/facture';
-import { FactureService } from '@/services/facture/facture-service';
-import { DetFacture, initObjectDetFacture } from '@/models/det-facture';
+import { LivraisonFactureService } from '@/services/livraison/livraison-facture-service';
 import { LivraisonRequest } from '@/shared/classes/livraison-request';
 import { FactureUpdateComponent } from '@/components/facture-component/facture-update-component/facture-update-component';
 import { CommonSearchModel, initCommonSearchModel } from '@/search/common-search-model';
@@ -121,7 +119,7 @@ export class LivraisonViewComponent implements OnInit {
 
     constructor(
         private livraisonService: LivraisonService,
-        private factureService: FactureService,
+        private livraisonFactureService: LivraisonFactureService,
         private repertoireService: RepertoireService,
         private stockService: StockService,
         private dataService: DataService,
@@ -172,7 +170,6 @@ export class LivraisonViewComponent implements OnInit {
     }
 
     searchLivraison() {
-        this.listLivraison = [];
         this.loadingService.show();
         let commonSearch: CommonSearchModel = this.mapSearchDataIntoCommonSearchModel();
 
@@ -185,16 +182,14 @@ export class LivraisonViewComponent implements OnInit {
             commonSearch.searchByDate = true;
         }
 
-        this.livraisonService.searchByCommon(commonSearch).subscribe({
+        this.livraisonService.searchByCommon(commonSearch).pipe(
+            finalize(() => this.loadingService.hide())
+        ).subscribe({
             next: (livraisons) => {
                 this.listLivraison = livraisons;
             },
             error: (error) => {
-                console.log(error);
-                this.loadingService.hide();
-            },
-            complete: () => {
-                this.loadingService.hide();
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageErrorProduite });
             }
         });
     }
@@ -491,79 +486,6 @@ export class LivraisonViewComponent implements OnInit {
         }
     }
 
-    async generateNumFacture(facture: Facture) {
-        let changeCodeBL: boolean = true;
-        let localDate: Date = null != facture.dateBF ? facture.dateBF : new Date();
-        let annee: string = localDate.getFullYear().toString().substring(2);
-
-        if (facture.codeBF && facture.codeBF.length > 0) {
-            let anneeAncien: string = facture.codeBF.substring(0, 2);
-            if (annee === anneeAncien) {
-                changeCodeBL = false;
-            }
-        }
-
-        if (changeCodeBL) {
-            let num: number = 0;
-            num = await this.getLastNumFacture(facture);
-
-            let codbl: string = num + '';
-            let codeBF: string = '';
-            if (codbl.length == 1) {
-                codeBF = annee + '-000' + num /*"L000" + num*/;
-            } else if (codbl.length == 2) {
-                codeBF = annee + '-00' + num /*"L00" + num*/;
-            }
-            if (codbl.length >= 3) {
-                codeBF = annee + '-0' + num /*"L0" + num*/;
-            }
-
-            facture.numFacture = num;
-            facture.codeBF = codeBF;
-        }
-    }
-
-    async getLastNumFacture(facture: Facture): Promise<number> {
-        try {
-            facture.dateBF = mapToDateTimeBackEnd(facture.dateBF);
-            const existsObservable = this.factureService.getLastNumFacture(facture).pipe(
-                catchError((error) => {
-                    console.error('Error in facture last num search observable:', error);
-                    return of(1); // Gracefully handle observable errors by returning false
-                })
-            );
-            return await firstValueFrom(existsObservable);
-        } catch (error) {
-            console.error('Unexpected error checking if facture last num exists:', error);
-            return 1;
-        }
-    }
-
-    livraisonToFacture(livraison: Livraison, facture: Facture): Facture {
-        facture.repertoireId = livraison.repertoireId;
-        facture.dateBF = new Date(livraison.dateBl);
-        facture.dateReglement = new Date(livraison.dateReglement);
-        facture.dateReglement2 = livraison.dateReglement2 ? new Date(livraison.dateReglement2) : null;
-        facture.dateReglement3 = livraison.dateReglement3 ? new Date(livraison.dateReglement3) : null;
-        facture.dateReglement4 = livraison.dateReglement4 ? new Date(livraison.dateReglement4) : null;
-        facture.typeReglment = livraison.typeReglment;
-        facture.typeReglment2 = livraison.typeReglment2;
-        facture.typeReglment3 = livraison.typeReglment3;
-        facture.typeReglment4 = livraison.typeReglment4;
-        facture.mntReglement = livraison.mntReglement;
-        facture.mntReglement2 = livraison.mntReglement2;
-        facture.mntReglement3 = livraison.mntReglement3;
-        facture.mntReglement4 = livraison.mntReglement4;
-        facture.numCheque = livraison.numCheque;
-        facture.numCheque2 = livraison.numCheque2;
-        facture.numCheque3 = livraison.numCheque3;
-        facture.numCheque4 = livraison.numCheque4;
-        facture.mantantBF = livraison.mantantBL;
-        facture.livraisonId = livraison.id;
-
-        return facture;
-    }
-
     async convertLivraisonToFacture(livraisonEdit: Livraison): Promise<FactureData | null> {
         if (!livraisonEdit || !livraisonEdit.id) {
             this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.components.livraison.errors.noLivraison });
@@ -571,12 +493,6 @@ export class LivraisonViewComponent implements OnInit {
         }
 
         try {
-            let factureData: FactureData = initFactureData();
-            let facture: Facture = initObjectFacture();
-
-            let livraison: Livraison = initObjectLivraison();
-            let listDetlivraison: DetLivraison[] = [];
-
             const data: LivraisonRequest = await firstValueFrom(this.livraisonService.getByIdWithDetLivraison(livraisonEdit.id));
 
             if (!data) {
@@ -584,58 +500,13 @@ export class LivraisonViewComponent implements OnInit {
                 return null;
             }
 
-            listDetlivraison = data.detLivraisons;
-            livraison = data.livraison;
-            facture = this.livraisonToFacture(livraison, facture);
-            await this.generateNumFacture(facture);
-
-            let listDetFacture: DetFacture[] = [];
-
-            if (listDetlivraison.length === 1 && livraison && livraison.facturer100) {
-                facture.facturer100 = true;
-            }
-
-            for (const detlivraison of listDetlivraison) {
-                let mntProduit = detlivraison.montantProduit;
-
-                if (facture.facturer100 && detlivraison.remiseLivraison === 100.0) {
-                    mntProduit = detlivraison.qteLivrer * detlivraison.prixVente;
-                }
-
-                const detfacture: DetFacture = initObjectDetFacture();
-
-                detfacture.stock = detlivraison.stock;
-                detfacture.stockId = detlivraison.stockId;
-                detfacture.stockDesignation = detlivraison.stockDesignation;
-                detfacture.stockPvttc = detlivraison.stockPvttc;
-                detfacture.stockQteFacturer = detlivraison.stockQteFacturer;
-                detfacture.qteFacturer = detlivraison.qteLivrer;
-                detfacture.prixVente = detlivraison.prixVente;
-                detfacture.remiseFacture = detlivraison.remiseLivraison;
-                detfacture.montantProduit = mntProduit;
-
-                detfacture.beneficeDH = detlivraison.prixVente - detlivraison.stockPattc;
-                detfacture.benepourcentage = detlivraison.stockBenifice;
-
-                listDetFacture.push(detfacture);
-            }
-
-            if (listDetFacture.length === 0) {
-                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.components.livraison.errors.noDetLivraison });
-                return null;
-            }
-
-            factureData.facture = facture;
-            factureData.detFactures = listDetFacture;
-            factureData.dataFrom = 'LIVRAISON';
-            factureData.listPersonnel = this.listPersonnel;
-            factureData.listRepertoire = this.listRepertoire;
-            factureData.listStock = this.listStock;
-
-            return factureData;
+            return await this.livraisonFactureService.buildFactureData(data.livraison, data.detLivraisons, {
+                listPersonnel: this.listPersonnel,
+                listRepertoire: this.listRepertoire,
+                listStock: this.listStock
+            });
         } catch (error) {
             console.log(error);
-            this.loadingService.hide();
             return null;
         } finally {
             this.loadingService.hide();
@@ -876,7 +747,6 @@ export class LivraisonViewComponent implements OnInit {
     }
 
     areInTheSameDay(date: Date): boolean {
-        console.log('areInTheSameDay', this.role, date, new Date(), false);
         return areInTheSameDay(this.role, date, new Date(), false);
     }
 }

@@ -245,7 +245,7 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
                 //pvttc: [{ value: this.stockSelected.pvttc, disabled: true }],
                 qteStock: [{ value: this.stockSelected.qteFacturer, disabled: true }],
                 //prixVenteMin: [{ value: getPrixVenteMin(this.stockSelected), disabled: true }],
-                qteFacturer: [null, [Validators.required, Validators.min(1)]],
+                qteFacturer: [null, [Validators.required]],
                 prixVente: [this.stockSelected.pvttc, [Validators.min(0)]],
                 remiseFacture: [null, [Validators.min(0), Validators.max(100)]],
                 montantProduit: [{ value: 0, disabled: true }]
@@ -612,6 +612,13 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
         this.submitted = true;
         let trvErreur: boolean = false;
         if (!trvErreur) {
+            if (!this.formGroup.get('repertoireId')?.value || this.listDetFacture.length === 0) {
+                this.submitted = true;
+                this.formGroup.markAllAsTouched();
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageFormInvalid });
+                return;
+            }
+
             this.facture = this.mapFormGroupToObject(this.formGroup, this.facture);
             this.prepareFacture();
 

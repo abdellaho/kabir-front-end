@@ -27,7 +27,7 @@ import { catchError, firstValueFrom, of } from 'rxjs';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
 import { MessageModule } from 'primeng/message';
 import { TransportValidator } from '@/validators/transport-validator';
-import { arrayToMap, getElementFromMap } from '@/shared/classes/generic-methods';
+import { areInTheSameDay, arrayToMap, getElementFromMap } from '@/shared/classes/generic-methods';
 import { CommonSearchModel, initCommonSearchModel } from '@/search/common-search-model';
 import { initValidationResponse, ValidationResponse } from '@/shared/classes/responses/repertoire-validation-response';
 import { Ripple } from 'primeng/ripple';
@@ -368,31 +368,62 @@ export class TransportComponent {
     }
 
     recupperer(operation: number, repertoireEdit: Repertoire) {
-        if (repertoireEdit && repertoireEdit.id) {
-            this.repertoire = repertoireEdit;
-            if (operation === 1) {
-                this.formGroup.patchValue({
-                    designation: this.repertoire.designation,
-                    tel1: this.repertoire.tel1,
-                    tel2: this.repertoire.tel2,
-                    tel3: this.repertoire.tel3
-                });
-
-                this.openCloseDialogAjouter(true);
-            } else if (operation === 2) {
-                this.openCloseDialogSupprimer(true);
-            } else if (operation === 3) {
-                this.openCloseDialogArchiver(true);
-            } else if (operation === 4) {
-                this.openCloseDialogCorbeille(true);
-            } else if (operation === 5) {
-                this.openCloseDialogAnnulerArchiver(true);
-            } else if (operation === 6) {
-                this.openCloseDialogAnnulerCorbeille(true);
-            }
-        } else {
+        if (!repertoireEdit || !repertoireEdit.id) {
             this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageError });
+            return;
         }
+
+        this.repertoire = repertoireEdit;
+
+        // Non-admin users may only act on a transport on the day it was created.
+        if (!this.canModifyRepertoire(this.repertoire)) {
+            this.messageService.add({ severity: 'warn', summary: this.msg.summary.labelError, detail: this.msg.messages.messageAreNotInSameDay });
+            return;
+        }
+
+        if (operation === 1) {
+            this.formGroup.patchValue({
+                designation: this.repertoire.designation,
+                tel1: this.repertoire.tel1,
+                tel2: this.repertoire.tel2,
+                tel3: this.repertoire.tel3
+            });
+
+            this.openCloseDialogAjouter(true);
+        } else if (operation === 2) {
+            this.openCloseDialogSupprimer(true);
+        } else if (operation === 3) {
+            this.openCloseDialogArchiver(true);
+        } else if (operation === 4) {
+            if (!this.repertoire.canDelete) {
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageError });
+                return;
+            }
+            this.openCloseDialogCorbeille(true);
+        } else if (operation === 5) {
+            this.openCloseDialogAnnulerArchiver(true);
+        } else if (operation === 6) {
+            this.openCloseDialogAnnulerCorbeille(true);
+        }
+    }
+
+    /**
+     * Non-admin users may only act on a transport during the same day it was created
+     * ({@code sysDate}). Admin users are never restricted.
+     */
+    canModifyRepertoire(repertoire: Repertoire | null | undefined): boolean {
+        if (!repertoire) {
+            return false;
+        }
+        return areInTheSameDay(this.role, new Date(repertoire.sysDate), new Date(), false);
+    }
+
+    /**
+     * A transport can be deleted only when the backend allows it and the caller is
+     * allowed to act on it (same day for non-admin users).
+     */
+    canDeleteRepertoire(repertoire: Repertoire | null | undefined): boolean {
+        return !!repertoire && repertoire.canDelete && this.canModifyRepertoire(repertoire);
     }
 
     updateList(repertoire: Repertoire, list: Repertoire[], operationType: OperationType, id?: bigint): Repertoire[] {

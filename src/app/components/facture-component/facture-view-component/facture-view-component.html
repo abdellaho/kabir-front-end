@@ -42,63 +42,73 @@
 
                 <ng-template #header>
                     <tr>
-                        <th style="width: 30%">
+                        <th pSortableColumn="repertoireDesignation" style="width: 30%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.repertoireId }}
+                                <p-sortIcon field="repertoireDesignation" />
                             </div>
                         </th>
 
-                        <th style="width: 15%">
+                        <th pSortableColumn="repertoireIce" style="width: 15%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.repertoireICE }}
+                                <p-sortIcon field="repertoireIce" />
                             </div>
                         </th>
 
-                        <th style="width: 5%">
+                        <th pSortableColumn="dateBF" style="width: 5%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.dateBF }}
+                                <p-sortIcon field="dateBF" />
                             </div>
                         </th>
 
-                        <th style="width: 5%">
+                        <th pSortableColumn="codeBF" style="width: 5%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.codeBF }}
+                                <p-sortIcon field="codeBF" />
                             </div>
                         </th>
 
-                        <th style="width: 7%">
+                        <th pSortableColumn="dateReglement" style="width: 7%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.dateReglement }}
+                                <p-sortIcon field="dateReglement" />
                             </div>
                         </th>
                         
-                        <th style="width: 7%">
+                        <th pSortableColumn="typeReglment" style="width: 7%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.paiement }}
+                                <p-sortIcon field="typeReglment" />
                             </div>
                         </th>
 
-                        <th style="width: 7%">
+                        <th pSortableColumn="numCheque" style="width: 7%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.numCheque }}
+                                <p-sortIcon field="numCheque" />
                             </div>
                         </th>
 
-                        <th style="width: 7%">
+                        <th pSortableColumn="numRemise" style="width: 7%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.numRemise }}
+                                <p-sortIcon field="numRemise" />
                             </div>
                         </th>
 
-                        <th style="width: 7%">
+                        <th pSortableColumn="mntReglement" style="width: 7%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.mntPaye }}
+                                <p-sortIcon field="mntReglement" />
                             </div>
                         </th>
 
-                        <th style="width: 6%">
+                        <th pSortableColumn="mantantBF" style="width: 6%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.facture.totalPaye }}
+                                <p-sortIcon field="mantantBF" />
                             </div>
                         </th>
 

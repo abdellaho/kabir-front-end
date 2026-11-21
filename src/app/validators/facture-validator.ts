@@ -1,4 +1,5 @@
 import { DetFacture } from '@/models/det-facture';
+import { TypeReglement } from '@/shared/enums/type-reglement';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 export function FactureValidator(conf: { getListDetFacture: () => DetFacture[] }): ValidatorFn {
@@ -100,6 +101,19 @@ export function FactureValidator(conf: { getListDetFacture: () => DetFacture[] }
                 }
             }
         });
+
+        const repertoireIdValue = getValue('repertoireId');
+        const repertoireIce: string = (getValue('repertoireICE') ?? '').toString().trim();
+        const hasEspecePayment: boolean = reglements.some((reg) => {
+            const mnt: number = Number(getValue(reg.mnt)) || 0;
+            const type = getValue(reg.typeReglment);
+            const isEspece: boolean = type === TypeReglement.ESPECE || type === null || type === undefined;
+            return mnt > 0 && isEspece;
+        });
+
+        if (hasValue(repertoireIdValue) && hasEspecePayment && repertoireIce === '') {
+            addError('repertoireIceRequiredForEspece');
+        }
 
         if (listDetIsExist) {
             if (Number(totalMntReglement) !== Number(sumDetFacture)) {

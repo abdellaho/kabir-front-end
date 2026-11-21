@@ -213,7 +213,7 @@ export class BonSortieComponent implements OnInit {
             if (!isExistStock) {
                 this.stock = this.listStock.find((stock: Stock) => stock.id === this.formGroup.get('stockId')?.value) || initObjectStock();
                 this.formGroup.patchValue({
-                    qteStock: this.stock.qteStock,
+                    qteStock: this.stock.qteStockImport,
                     qteSortie: null,
                     mntProduit: this.stock.pvttc
                 });
@@ -267,7 +267,7 @@ export class BonSortieComponent implements OnInit {
             let stock: Stock = this.listStock.find((stock: Stock) => stock.id === this.formGroup.get('stockId')?.value) || initObjectStock();
             detailBonSortie.stock = stock;
             detailBonSortie.stockQteFacturer = stock.qteStock;
-            detailBonSortie.stockQteStock = stock.qteStock;
+            detailBonSortie.stockQteStockImport = stock.qteStockImport;
             detailBonSortie.stockPvttc = stock.pvttc;
             detailBonSortie.stockDesignation = stock.designation;
 
@@ -350,6 +350,37 @@ export class BonSortieComponent implements OnInit {
         } else {
             this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageError });
         }
+    }
+
+    imprimer(bonSortie: BonSortie): void {
+        if (!bonSortie || !bonSortie.id) {
+            this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageError });
+            return;
+        }
+
+        this.loadingService.show();
+        this.bonSortieService.imprimerBonSortie(bonSortie.id).subscribe({
+            next: (data) => {
+                this.openPdfBlob(data);
+            },
+            error: (err) => {
+                console.log(err);
+                this.loadingService.hide();
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageErrorProduite });
+            },
+            complete: () => {
+                this.loadingService.hide();
+            }
+        });
+    }
+
+    private openPdfBlob(data: any): void {
+        const file = new Blob([data], { type: 'application/pdf' });
+        const fileURL = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = fileURL;
+        a.target = '_blank';
+        a.click();
     }
 
     updateList(bonSortie: BonSortie, list: BonSortie[], operationType: OperationType, id?: bigint): BonSortie[] {

@@ -630,13 +630,23 @@ export function hasPermission(permissions: string[], listPermissions: string[]):
     return listPermissions.some((permission) => permissions.includes(permission)) || permissions.includes(Permission.ALL);
 }
 
-export function areInTheSameDay(role: Role, date: Date, dateToCompare: Date | null | undefined, includeGerant: boolean): boolean {
+function toValidDate(value: Date | string | null | undefined): Date | null {
+    if (value == null) {
+        return null;
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+}
+
+export function areInTheSameDay(role: Role, date: Date | string | null | undefined, dateToCompare: Date | string | null | undefined, includeGerant: boolean): boolean {
     if (role.isAdmin || (includeGerant && role.isGerant)) {
         return true;
     }
 
-    if (dateToCompare == null || dateToCompare == undefined || date == null || date == undefined) {
+    const day = toValidDate(date);
+    const reference = toValidDate(dateToCompare);
+    if (day == null || reference == null) {
         return false;
     }
-    return date.getFullYear() === dateToCompare.getFullYear() && date.getMonth() === dateToCompare.getMonth() && date.getDate() === dateToCompare.getDate();
+    return day.getFullYear() === reference.getFullYear() && day.getMonth() === reference.getMonth() && day.getDate() === reference.getDate();
 }

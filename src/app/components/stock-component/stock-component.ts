@@ -144,7 +144,7 @@ export class StockComponent {
             {
                 designation: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(50)]],
                 fournisseurId: [0, [Validators.required, Validators.min(1)]],
-                pvttc: [null, [Validators.required]],
+                pvttc: [null, [Validators.required, NegativeValidator]],
                 pattc: [null, [Validators.required]],
                 tva: [20, [Validators.required, NegativeValidator]],
                 benifice: [{ value: null, disabled: true }, [Validators.required, NegativeValidator]],
@@ -403,7 +403,8 @@ export class StockComponent {
                 this.formGroup.get('pvttc')?.value !== 0 &&
                 this.formGroup.get('pvttc')?.value !== null
             ) {
-                remiseMax1 = (this.formGroup.get('prixVentMin1')?.value - this.formGroup.get('pvttc')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax1 = (this.formGroup.get('pvttc')?.value - this.formGroup.get('prixVentMin1')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax1 = Math.max(0, remiseMax1);
             }
 
             this.formGroup.patchValue({ remiseMax1 });
@@ -419,7 +420,8 @@ export class StockComponent {
                 this.formGroup.get('pvttc')?.value !== 0 &&
                 this.formGroup.get('pvttc')?.value !== null
             ) {
-                remiseMax2 = (this.formGroup.get('prixVentMin2')?.value - this.formGroup.get('pvttc')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax2 = (this.formGroup.get('pvttc')?.value - this.formGroup.get('prixVentMin2')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax2 = Math.max(0, remiseMax2);
             }
 
             this.formGroup.patchValue({ remiseMax2 });
@@ -435,7 +437,8 @@ export class StockComponent {
                 this.formGroup.get('pvttc')?.value !== 0 &&
                 this.formGroup.get('pvttc')?.value !== null
             ) {
-                remiseMax3 = (this.formGroup.get('prixVentMin3')?.value - this.formGroup.get('pvttc')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax3 = (this.formGroup.get('pvttc')?.value - this.formGroup.get('prixVentMin3')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax3 = Math.max(0, remiseMax3);
             }
 
             this.formGroup.patchValue({ remiseMax3 });
@@ -451,7 +454,8 @@ export class StockComponent {
                 this.formGroup.get('pvttc')?.value !== 0 &&
                 this.formGroup.get('pvttc')?.value !== null
             ) {
-                remiseMax4 = (this.formGroup.get('prixVentMin4')?.value - this.formGroup.get('pvttc')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax4 = (this.formGroup.get('pvttc')?.value - this.formGroup.get('prixVentMin4')?.value) / (this.formGroup.get('pvttc')?.value * 0.01);
+                remiseMax4 = Math.max(0, remiseMax4);
             }
 
             this.formGroup.patchValue({ remiseMax4 });
@@ -543,6 +547,13 @@ export class StockComponent {
     }
 
     async miseAjour(): Promise<void> {
+        this.submitted = true;
+
+        if (this.formGroup.invalid) {
+            this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageFormInvalid });
+            return;
+        }
+
         this.loadingService.show();
         let stockEdit: Stock = { ...this.stock };
         this.mapFormGroupToObject(this.formGroup, stockEdit);
@@ -550,7 +561,6 @@ export class StockComponent {
 
         if (!trvErreur) {
             this.mapFormGroupToObject(this.formGroup, this.stock);
-            this.submitted = true;
 
             if (this.stock.id) {
                 this.stockService.update(this.stock.id, this.stock).subscribe({

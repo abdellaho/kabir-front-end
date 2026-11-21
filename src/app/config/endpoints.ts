@@ -84,7 +84,8 @@ export const ENDPOINTS = {
         create: `${BASE_URL}/${BON_SORTIE}`,
         update: (id: bigint) => `${BASE_URL}/${BON_SORTIE}/${id}`,
         delete: (id: bigint) => `${BASE_URL}/${BON_SORTIE}/${id}`,
-        getLastNumBonSortie: `${BASE_URL}/${BON_SORTIE}/last-num-bon-sortie`
+        getLastNumBonSortie: `${BASE_URL}/${BON_SORTIE}/last-num-bon-sortie`,
+        imprimer: (id: bigint) => `${BASE_URL}/${BON_SORTIE}/imprimer/${id}`
     },
     BULLETIN_PAI: {
         getAll: `${BASE_URL}/${BULLETIN_PAI}`,

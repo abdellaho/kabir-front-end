@@ -45,6 +45,12 @@ import { Ville } from '@/models/ville';
 import { VilleService } from '@/services/ville/ville-service';
 import { RepertoireFormComponent } from '@/components/repertoire-component/repertoire-form-component/repertoire-form-component';
 import { Permission } from '@/shared/classes/other/permissions';
+import { FactureUpdateComponent } from '@/components/facture-component/facture-update-component/facture-update-component';
+import { LivraisonFactureService } from '@/services/livraison/livraison-facture-service';
+import { PermissionService } from '@/shared/services/permission-service';
+import { areInTheSameDay } from '@/shared/classes/generic-methods';
+import { initRole, Role } from '@/shared/classes/role';
+import { FactureData } from '@/shared/classes/facture-data';
 
 @Component({
     selector: 'app-livraison-update-component',
@@ -68,7 +74,8 @@ import { Permission } from '@/shared/classes/other/permissions';
         ToggleSwitchModule,
         CheckboxModule,
         MessageModule,
-        MultiSelectModule
+        MultiSelectModule,
+        FactureUpdateComponent
     ],
     providers: [DialogService],
     templateUrl: './livraison-update-component.html',
@@ -94,6 +101,8 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
     subscription!: Subscription;
     dialogStock: boolean = false;
     dialogFacturer: boolean = false;
+    factureData: FactureData | null = null;
+    role: Role = initRole();
     dialogRegler: boolean = false;
     dialogDeleteStock: boolean = false;
     detLivraisonSelected: DetLivraison = initObjectDetLivraison();
@@ -114,12 +123,15 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         private router: Router,
         private messageService: MessageService,
         private etablissementService: EtablissementService,
-        private loadingService: LoadingService
+        private loadingService: LoadingService,
+        private livraisonFactureService: LivraisonFactureService,
+        private permissionService: PermissionService
     ) { }
 
     ngOnInit(): void {
         this.permissions = this.stateService.getState().user?.permissions ?? [];
         this.hasPermissionAdmin = hasPermission(this.permissions, [Permission.ALL]);
+        this.role = this.permissionService.getCurrentUserRole(Permission.AJOUTER_LIVRAISON, Permission.MODIFIER_LIVRAISON, Permission.SUPPRIMER_LIVRAISON).role;
         this.personnelCreationId = this.stateService.getState().user?.id || null;
 
         this.submitted = false;
@@ -222,7 +234,7 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 designation: [{ value: this.stockSelected.designation, disabled: true }],
                 qteStock: [{ value: this.stockSelected.qteStock, disabled: true }],
                 //prixVenteMin: [{ value: this.stockSelected.prixVentMin2 || 0, disabled: true }],
-                qteLivrer: [null, [Validators.required, Validators.min(1)]],
+                qteLivrer: [null, [Validators.required]],
                 prixVente: [this.stockSelected.pvttc, [Validators.min(0)]],
                 remiseLivraison: [null, [Validators.min(0), Validators.max(100)]],
                 montantProduit: [{ value: 0, disabled: true }]
@@ -549,12 +561,10 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         livraison.codeTransport = formGroup.get('codeTransport')?.value;
         livraison.repertoireObservation = formGroup.get('remarqueClient')?.value;
 
-        if (this.hasPermissionAdmin) {
-            livraison.repertoireDesignation = formGroup.get('repertoireDesignation')?.value;
-            livraison.repertoireTel1 = formGroup.get('repertoireTel1')?.value;
-            livraison.repertoireTel2 = formGroup.get('repertoireTel2')?.value;
-            livraison.repertoireAdresse = formGroup.get('repertoireAdresse')?.value;
-        }
+        livraison.repertoireDesignation = formGroup.get('repertoireDesignation')?.value;
+        livraison.repertoireTel1 = formGroup.get('repertoireTel1')?.value;
+        livraison.repertoireTel2 = formGroup.get('repertoireTel2')?.value;
+        livraison.repertoireAdresse = formGroup.get('repertoireAdresse')?.value;
 
         return livraison;
     }
@@ -588,6 +598,38 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         this.livraison.reglerNonRegler = this.livraison.reglerNonRegler === 0 ? 1 : 0;
     }
 
+    /***************************************** Facturer ********************************************/
+    canFacturer(): boolean {
+        return !!this.livraison.id && !this.livraison.facturer && areInTheSameDay(this.role, this.livraison.sysDate, new Date(), false);
+    }
+
+    async viderAjouterFacture() {
+        this.loadingService.show();
+
+        try {
+            // Work on a copy: mapFormGroupToObject shifts the date fields (mapToDateTimeBackEnd),
+            // and the livraison being edited must stay untouched until it is saved.
+            const livraisonForFacture: Livraison = this.mapFormGroupToObject(this.formGroup, structuredClone(this.livraison));
+            this.factureData = await this.livraisonFactureService.buildFactureData(livraisonForFacture, this.listDetLivraison, {
+                listPersonnel: this.listPersonnel,
+                listRepertoire: this.listRepertoire,
+                listStock: this.listStock
+            });
+
+            if (this.factureData) {
+                this.dialogFacturer = true;
+            }
+        } finally {
+            this.loadingService.hide();
+        }
+    }
+
+    onFactureSaved() {
+        this.dialogFacturer = false;
+        this.factureData = null;
+        this.livraison.facturer = true;
+    }
+
     prepareLivraison() {
         this.giveMeMntBlBenefice(this.livraison, this.listDetLivraison, this.etablissement);
         this.giveMeMntReel(this.livraison, this.listDetLivraison);
@@ -602,6 +644,13 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         this.submitted = true;
         let trvErreur: boolean = false;
         if (!trvErreur) {
+            if (!this.formGroup.get('repertoireId')?.value || !this.formGroup.get('personnelId')?.value || this.listDetLivraison.length === 0) {
+                this.submitted = true;
+                this.formGroup.markAllAsTouched();
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageFormInvalid });
+                return;
+            }
+
             this.livraison = this.mapFormGroupToObject(this.formGroup, this.livraison);
             this.prepareLivraison();
 

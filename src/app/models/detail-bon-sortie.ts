@@ -10,6 +10,7 @@ export interface DetailBonSortie {
     stockId: bigint | null;
     stockDesignation: string;
     stockQteStock: number;
+    stockQteStockImport: number;
     stockQteFacturer: number;
     stockPvttc: number;
     stock?: Stock | null;
@@ -26,6 +27,7 @@ export function initObjectDetailBonSortie(): DetailBonSortie {
         stockId: null,
         stockDesignation: '',
         stockQteStock: 0,
+        stockQteStockImport: 0,
         stockQteFacturer: 0,
         stockPvttc: 0,
         stock: null

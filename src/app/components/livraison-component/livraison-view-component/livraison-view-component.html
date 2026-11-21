@@ -4,13 +4,15 @@
             <p-toast></p-toast>
             <p-toolbar class="mb-4" style="padding: 0.2rem 0.7rem !important;">
                 <ng-template pTemplate="left">
-                    <div class="flex flex-col gap-2 w-full">
+                    <div class="flex flex-col gap-1 w-full">
                         <!-- Row 1: Ajouter + Filters + Search/Vider + Backup -->
                         <div class="w-full">
-                            <div class="flex flex-wrap items-end gap-2">
+                            <div class="flex flex-wrap items-end gap-1">
                                 @if (role.canAdd) {
                                     <button pButton pRipple [label]="msg.buttons.ajouter" icon="pi pi-plus" class="p-button-info flex-shrink-0 h-9" (click)="viderAjouter()"></button>
                                 }
+
+                                <p-button [label]="msg.buttons.vider" (click)="initSearchLivraison()" icon="pi pi-times" severity="warn" [title]="msg.buttons.vider" styleClass="h-9" />
 
                                 <p-datepicker [(ngModel)]="rangeDateSearch" selectionMode="range" (onSelect)="searchLivraison()" (onClear)="searchLivraison()" [readonlyInput]="true" [placeholder]="msg.search.dateDebutDateFin" class="min-w-48" inputStyleClass="h-9" />
 
@@ -31,7 +33,6 @@
 
                                 <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
                                     <p-button [label]="msg.buttons.search" (click)="searchLivraison()" icon="pi pi-search" severity="contrast" [title]="msg.buttons.search" styleClass="h-9" />
-                                    <p-button [label]="msg.buttons.vider" (click)="initSearchLivraison()" icon="pi pi-times" severity="warn" [title]="msg.buttons.vider" styleClass="h-9" />
                                 </div>
 
                                 <div class="flex items-center gap-2 flex-shrink-0">
@@ -42,6 +43,8 @@
                                 @if (role.isAdmin) {
                                     <p-button [label]="msg.buttons.consulterProduit" (click)="viderConsulter(1)" icon="pi pi-print" severity="help" class="p-button-rose" />
                                     <p-button [label]="msg.buttons.consulterRegle" (click)="viderConsulter(4)" icon="pi pi-print" severity="warn" />
+                                    <p-button [label]="msg.buttons.consulterCommercial" (click)="viderConsulter(0)" icon="pi pi-print" severity="help" class="p-button-blueRoyal" />
+                                    <p-button [label]="msg.buttons.consulter" (click)="viderConsulter(5)" icon="pi pi-print" severity="warn" />
                                 }
                             </div>
                         </div>
@@ -51,8 +54,8 @@
                             <div class="flex flex-wrap gap-2 justify-center items-center">
                                 @if (role.isAdmin) {
                                     <p-button [hidden]="true" [label]="msg.buttons.consulterClient" (click)="viderConsulter(3)" icon="pi pi-print" severity="help" />
-                                    <p-button [label]="msg.buttons.consulterCommercial" (click)="viderConsulter(0)" icon="pi pi-print" severity="help" class="p-button-blueRoyal" />
-                                    <p-button [label]="msg.buttons.consulter" (click)="viderConsulter(5)" icon="pi pi-print" severity="warn" />
+                                    <p-button [hidden]="true" [label]="msg.buttons.consulterCommercial" (click)="viderConsulter(0)" icon="pi pi-print" severity="help" class="p-button-blueRoyal" />
+                                    <p-button [hidden]="true" [label]="msg.buttons.consulter" (click)="viderConsulter(5)" icon="pi pi-print" severity="warn" />
                                     <p-button [hidden]="true" [label]="msg.buttons.consulterVilles" (click)="viderConsulter(2)" icon="pi pi-print" severity="warn" />
                                     <p-button [hidden]="true" [label]="msg.buttons.consulterClientProduit" (click)="viderConsulter(6)" icon="pi pi-print" severity="danger" />
                                     <p-button [hidden]="true" [label]="msg.buttons.consulterCheque" (click)="openCloseDialogNumCheque(true)" icon="pi pi-print" severity="warn" />
@@ -167,7 +170,7 @@
                     <tr [pSelectableRow]="p">
                         <td>{{ p.codeBl }}</td>
                         <td>{{ p.dateBl | date:'dd/MM/yyyy' }}</td>
-                        <td [style]="p.livrernonlivrer === 2 ? 'color: red;' : (p.livrernonlivrer === 0 ? 'color: yellow;' : '')">{{ p.repertoireDesignation }}</td>
+                        <td [style]="p.livrernonlivrer === 2 ? 'color: red;' : (p.livrernonlivrer === 0 ? 'color: blue;' : '')">{{ p.repertoireDesignation }}</td>
                         <td>{{ p.personnelDesignation }}</td>
 
                         <td>

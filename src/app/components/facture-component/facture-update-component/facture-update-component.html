@@ -89,10 +89,16 @@
             </div>
 
             <div class="flex flex-col md:flex-row gap-2 w-full">
-                <p-floatlabel variant="on" class="w-full">
-                    <input pInputText formControlName="repertoireICE" id="repertoireICE" inputId="repertoireICE" class="w-full" />
-                    <label for="repertoireICE">{{ msg.components.facture.repertoire.ice }}</label>
-                </p-floatlabel>
+                <div class="flex flex-col w-full">
+                    <p-floatlabel variant="on" class="w-full">
+                        <input pInputText formControlName="repertoireICE" id="repertoireICE" inputId="repertoireICE" class="w-full" />
+                        <label for="repertoireICE">{{ msg.components.facture.repertoire.ice }}</label>
+                    </p-floatlabel>
+
+                    @if (formGroup.errors?.['repertoireIceRequiredForEspece']) {
+                        <p-message severity="error" variant="simple" size="small">{{ msg.components.facture.errors.repertoireIceRequiredForEspece }}</p-message>
+                    }
+                </div>
             </div>
         </div>
         <!-- Fin Info Fournisseur -->
@@ -517,7 +523,8 @@
 
                             @if (formGroupStock.errors?.['qteFacturerMustBeDifferentFromZero']) {
                                 <p-message severity="error" variant="simple" size="small">{{
-                                msg.components.facture.errors.qteFacturerMustBeDifferentFromZero }}</p-message>
+                                    msg.components.facture.errors.qteFacturerMustBeDifferentFromZero }}
+                                </p-message>
                             }
                         </p-floatlabel>
                     </div>

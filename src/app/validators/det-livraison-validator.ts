@@ -15,6 +15,7 @@ export function DetLivraisonValidator(config: { getStock: () => Stock }): Valida
 
         let prixVente = control.get('prixVente');
         let remiseLivraison = control.get('remiseLivraison');
+        let qteLivrer = control.get('qteLivrer');
         
         let prixVenteMin: number = getPrixVenteMin(stock);
         let remiseMax: number = getRemiseMax(stock);
@@ -23,6 +24,10 @@ export function DetLivraisonValidator(config: { getStock: () => Stock }): Valida
         // runs when the user actually changed the price away from the stock's pvttc.
         if(prixVente?.value !== stock.pvttc && prixVente?.value < prixVenteMin) {
             addError("prixVenteMustBeAtLeastEqualPrixVenteMin");
+        }
+
+        if(qteLivrer?.value === null || qteLivrer?.value === 0) {
+            addError("qteLivrerMustBeDifferentFromZero");
         }
 
         if(remiseLivraison?.value !== 100 && remiseLivraison?.value > remiseMax) {

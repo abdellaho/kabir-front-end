@@ -1,6 +1,7 @@
 import { ENDPOINTS } from '@/config/endpoints';
 import { BonSortie } from '@/models/bon-sortie';
 import { BonSortieRequest } from '@/shared/classes/bon-sortie-request';
+import { getHeadersPDF } from '@/shared/classes/generic-methods';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -40,6 +41,10 @@ export class BonSortieService {
 
   delete(id: bigint): Observable<void> {
       return this.http.delete<void>(ENDPOINTS.BON_SORTIE.delete(id));
+  }
+
+  imprimerBonSortie(id: bigint): Observable<Blob> {
+      return this.http.get<Blob>(ENDPOINTS.BON_SORTIE.imprimer(id), { headers: getHeadersPDF(), responseType: 'blob' as 'json' });
   }
 
   serialization(obj: BonSortieRequest): any {
