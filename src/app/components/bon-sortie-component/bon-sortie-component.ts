@@ -18,12 +18,13 @@ import { InputTextModule } from 'primeng/inputtext';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
 import { initObjectStock, Stock } from '@/models/stock';
 import { DetailBonSortie, initObjectDetailBonSortie } from '@/models/detail-bon-sortie';
+import { calculerTotalBonSortie } from '@/shared/classes/bon-sortie-total';
 import { BonSortie, initObjectBonSortie } from '@/models/bon-sortie';
 import { BonSortieService } from '@/services/bon-sortie/bon-sortie-service';
 import { StockService } from '@/services/stock/stock-service';
 import { MessageService } from 'primeng/api';
 import { LoadingService } from '@/shared/services/loading-service';
-import { arrayToMap, getElementFromMap, initObjectSearch, mapToDateTimeBackEnd } from '@/shared/classes/generic-methods';
+import { areInTheSameDay, arrayToMap, getElementFromMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate } from '@/shared/classes/generic-methods';
 import { TypeSearch } from '@/shared/enums/type-search';
 import { BonSortieRequest } from '@/shared/classes/bon-sortie-request';
 import { OperationType } from '@/shared/enums/operation-type';
@@ -32,6 +33,25 @@ import { StateService } from '@/state/state-service';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { PersonnelService } from '@/services/personnel/personnel-service';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
+import { BonSortiePrintRequest } from '@/shared/classes/requests/bon-sortie-print-request';
+import { TypePersonnel } from '@/shared/enums/type-personnel';
+import { initRole, Role } from '@/shared/classes/role';
+import { PermissionService } from '@/shared/services/permission-service';
+import { Permission } from '@/shared/classes/other/permissions';
+
+export function sortBonSortieByDateDesc(list: BonSortie[]): BonSortie[] {
+    const getTime = (date: Date | null | undefined): number => {
+        if (!date) {
+            return 0;
+        }
+        const time = new Date(date).getTime();
+        return Number.isNaN(time) ? 0 : time;
+    };
+    return [...list].sort((a, b) =>
+        (getTime(b.dateOperation) - getTime(a.dateOperation)) ||
+        String(b.codeSortie ?? '').localeCompare(String(a.codeSortie ?? ''))
+    );
+}
 
 @Component({
     selector: 'app-bon-sortie-component',
@@ -74,8 +94,16 @@ export class BonSortieComponent implements OnInit {
     dialogSupprimer: boolean = false;
     dialogSupprimerDetBonSortie: boolean = false;
     dialogAjouter: boolean = false;
+    dialogConsulter: boolean = false;
+    dateDebutConsulter: Date | null = null;
+    dateFinConsulter: Date | null = null;
+    commercialIdConsulter: bigint = 0n;
+    stockIdConsulter: number = 0;
+    listStockConsulter: { id: number; designation: string }[] = [];
     submitted: boolean = false;
     formGroup!: FormGroup;
+    utilisateurConnecte!: Personnel;
+    role: Role = initRole();
     msg = APP_MESSAGES;
     readonly BigInt = BigInt; // Expose BigInt to template
 
@@ -86,10 +114,12 @@ export class BonSortieComponent implements OnInit {
         private stateService: StateService,
         private formBuilder: FormBuilder,
         private messageService: MessageService,
-        private loadingService: LoadingService
+        private loadingService: LoadingService,
+        private permissionService: PermissionService
     ) {}
 
     ngOnInit(): void {
+        this.checkPermissions();
         this.commercialDesignationSearch = '';
         this.personnelCreationId = this.stateService.getState().user?.id || null;
         this.search();
@@ -100,6 +130,12 @@ export class BonSortieComponent implements OnInit {
 
     clear(table: Table) {
         table.clear();
+    }
+
+    private checkPermissions(): void {
+        const { personnel, role } = this.permissionService.getCurrentUserRole(Permission.ALL);
+        this.utilisateurConnecte = personnel;
+        this.role = role;
     }
 
     onGlobalFilter(table: Table, event: Event) {
@@ -116,7 +152,19 @@ export class BonSortieComponent implements OnInit {
 
     setListFixToTemp() {
         this.checkIfListIsNull();
+        this.listBonSortieFixe = this.sortBonSortieList(this.listBonSortieFixe);
         this.listBonSortie = [...this.listBonSortieFixe];
+    }
+
+    private sortBonSortieList(list: BonSortie[]): BonSortie[] {
+        return sortBonSortieByDateDesc(list);
+    }
+
+    canModifyRepertoire(bonSortie: BonSortie | null | undefined): boolean {
+        if (!bonSortie) {
+            return false;
+        }
+        return areInTheSameDay(this.role, new Date(bonSortie.dateOperation), new Date(), false);
     }
 
     initFormGroup() {
@@ -128,10 +176,16 @@ export class BonSortieComponent implements OnInit {
                 stockId: [BigInt(0)],
                 qteStock: [{ value: 0, disabled: true }],
                 qteSortie: [null],
-                mntProduit: [{ value: null, disabled: true }]
+                mnt: [{ value: 0, disabled: true }]
             },
             { validators: [BonSortieValidator({ getListDetailBonSortie: () => this.listDetailBonSortie })] }
         );
+    }
+
+    recalculerMnt(): void {
+        const mnt = calculerTotalBonSortie(this.listDetailBonSortie);
+        this.formGroup.get('mnt')?.setValue(mnt);
+        this.bonSortie.mnt = mnt;
     }
 
     search() {
@@ -163,7 +217,8 @@ export class BonSortieComponent implements OnInit {
             next: (data: Personnel[]) => {
                 let initPersonnel: Personnel = initObjectPersonnel();
                 initPersonnel.id = BigInt(0);
-                this.listPersonnel = [initPersonnel, ...data];
+                const commerciaux = data.filter((personnel: Personnel) => personnel.typePersonnel === TypePersonnel.COMMERCIAL_EXTERNE);
+                this.listPersonnel = [initPersonnel, ...commerciaux];
                 this.mapOfPersonnel = arrayToMap(this.listPersonnel, 'id', ['designation'], ['']);
             },
             error: (error: any) => {
@@ -214,12 +269,10 @@ export class BonSortieComponent implements OnInit {
                 this.stock = this.listStock.find((stock: Stock) => stock.id === this.formGroup.get('stockId')?.value) || initObjectStock();
                 this.formGroup.patchValue({
                     qteStock: this.stock.qteStockImport,
-                    qteSortie: null,
-                    mntProduit: this.stock.pvttc
+                    qteSortie: null
                 });
 
                 this.formGroup.get('qteStock')?.disable();
-                this.formGroup.get('mntProduit')?.disable();
                 this.isValid = true;
             }
         }
@@ -234,11 +287,9 @@ export class BonSortieComponent implements OnInit {
         this.formGroup.patchValue({
             stockId: BigInt(0),
             qteStock: 0,
-            qteSortie: null,
-            mntProduit: null
+            qteSortie: null
         });
         this.formGroup.get('qteStock')?.disable();
-        this.formGroup.get('mntProduit')?.disable();
     }
 
     recuppererDetailBonSortie(operation: number, detailBonSortieEdit: DetailBonSortie) {
@@ -261,7 +312,7 @@ export class BonSortieComponent implements OnInit {
             let detailBonSortie: DetailBonSortie = initObjectDetailBonSortie();
             detailBonSortie.stockId = this.formGroup.get('stockId')?.value;
             detailBonSortie.qteSortie = this.formGroup.get('qteSortie')?.value || 0;
-            detailBonSortie.mntProduit = this.formGroup.get('mntProduit')?.value;
+            detailBonSortie.mntProduit = this.stock?.pvttc ?? 0;
             detailBonSortie.total = detailBonSortie.qteSortie * detailBonSortie.mntProduit;
 
             let stock: Stock = this.listStock.find((stock: Stock) => stock.id === this.formGroup.get('stockId')?.value) || initObjectStock();
@@ -272,6 +323,7 @@ export class BonSortieComponent implements OnInit {
             detailBonSortie.stockDesignation = stock.designation;
 
             this.listDetailBonSortie.push(detailBonSortie);
+            this.recalculerMnt();
 
             this.initDetailBonSortieFormInformation();
         }
@@ -279,6 +331,7 @@ export class BonSortieComponent implements OnInit {
 
     supprimerDetailBonSortie() {
         this.listDetailBonSortie = this.listDetailBonSortie.filter((detailBonSortie: DetailBonSortie) => detailBonSortie.stockId !== this.detailBonSortie.stockId);
+        this.recalculerMnt();
         this.formGroup.updateValueAndValidity();
         this.openCloseDialogSupprimerDetBonSortie(false);
     }
@@ -302,6 +355,7 @@ export class BonSortieComponent implements OnInit {
         this.bonSortie = initObjectBonSortie();
         await this.generateNumBonSortie(this.bonSortie);
         this.initFormGroup();
+        this.recalculerMnt();
 
         this.formGroup.patchValue({
             codeSortie: this.bonSortie.codeSortie
@@ -327,12 +381,11 @@ export class BonSortieComponent implements OnInit {
                             commercialId: this.bonSortie.commercialId,
                             stockId: BigInt(0),
                             qteStock: 0,
-                            qteSortie: null,
-                            mntProduit: null
+                            qteSortie: null
                         });
                         this.formGroup.get('qteStock')?.disable();
-                        this.formGroup.get('mntProduit')?.disable();
                         this.formGroup.updateValueAndValidity();
+                        this.recalculerMnt();
 
                         this.openCloseDialogAjouter(true);
                     },
@@ -360,6 +413,56 @@ export class BonSortieComponent implements OnInit {
 
         this.loadingService.show();
         this.bonSortieService.imprimerBonSortie(bonSortie.id).subscribe({
+            next: (data) => {
+                this.openPdfBlob(data);
+            },
+            error: (err) => {
+                console.log(err);
+                this.loadingService.hide();
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageErrorProduite });
+            },
+            complete: () => {
+                this.loadingService.hide();
+            }
+        });
+    }
+
+    openCloseDialogConsulter(openClose: boolean): void {
+        if (openClose) {
+            this.dateDebutConsulter = null;
+            this.dateFinConsulter = null;
+            this.commercialIdConsulter = 0n;
+            this.stockIdConsulter = 0;
+            this.listStockConsulter = [
+                { id: 0, designation: this.msg.components.bonSortie.imprimer.resumeProduit },
+                { id: -1, designation: this.msg.components.bonSortie.imprimer.allProduits },
+                ...this.listStock
+                    .filter((stock: Stock) => stock.id !== null && Number(stock.id) > 0)
+                    .map((stock: Stock) => ({ id: Number(stock.id), designation: stock.designation }))
+            ];
+        }
+        this.dialogConsulter = openClose;
+    }
+
+    consulter(): void {
+        if (Number(this.commercialIdConsulter) <= 0) {
+            this.messageService.add({
+                severity: 'error',
+                summary: this.msg.summary.labelError,
+                detail: this.msg.components.bulletinPai.errors.commercialIdRequired
+            });
+            return;
+        }
+
+        const request: BonSortiePrintRequest = {
+            dateDebut: this.dateDebutConsulter ? toLocalDate(mapToDateTimeBackEnd(this.dateDebutConsulter)) : null,
+            dateFin: this.dateFinConsulter ? toLocalDate(mapToDateTimeBackEnd(this.dateFinConsulter)) : null,
+            personnelId: Number(this.commercialIdConsulter),
+            stockId: this.stockIdConsulter
+        };
+
+        this.loadingService.show();
+        this.bonSortieService.imprimerEtat(request).subscribe({
             next: (data) => {
                 this.openPdfBlob(data);
             },
@@ -407,7 +510,7 @@ export class BonSortieComponent implements OnInit {
     }
 
     public calculerMontant(listDetailBonSortie: DetailBonSortie[]): number {
-        return listDetailBonSortie.reduce((total, detail) => total + detail.mntProduit, 0);
+        return calculerTotalBonSortie(listDetailBonSortie);
     }
 
     async generateNumBonSortie(bonSortie: BonSortie) {
@@ -458,6 +561,7 @@ export class BonSortieComponent implements OnInit {
     async miseAjour(): Promise<void> {
         this.submitted = true;
         this.loadingService.show();
+        this.recalculerMnt();
         let bonSortieEdit: BonSortie = { ...this.bonSortie };
         this.mapFormGroupToObject(this.formGroup, bonSortieEdit);
         let trvErreur = false; // await this.checkIfExists(bonSortieEdit);

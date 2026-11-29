@@ -10,7 +10,7 @@ import { MessageService } from 'primeng/api';
 import { LoadingService } from '@/shared/services/loading-service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { initObjectStock, Stock } from '@/models/stock';
-import { ajusterMontants, hasPermission, mapToDateTimeBackEnd } from '@/shared/classes/generic-methods';
+import { ajusterMontants, clampRemise, getRemiseMax, hasPermission, mapNumChequeFields, mapToDateTimeBackEnd, truncateMontant } from '@/shared/classes/generic-methods';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
 import { LivraisonRequest } from '@/shared/classes/livraison-request';
 import { OperationType } from '@/shared/enums/operation-type';
@@ -44,6 +44,7 @@ import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Ville } from '@/models/ville';
 import { VilleService } from '@/services/ville/ville-service';
 import { RepertoireFormComponent } from '@/components/repertoire-component/repertoire-form-component/repertoire-form-component';
+import { StockQuickAddComponent } from '@/components/stock-component/stock-quick-add-component/stock-quick-add-component';
 import { Permission } from '@/shared/classes/other/permissions';
 import { FactureUpdateComponent } from '@/components/facture-component/facture-update-component/facture-update-component';
 import { LivraisonFactureService } from '@/services/livraison/livraison-facture-service';
@@ -112,6 +113,10 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
     formGroup!: FormGroup;
     formGroupStock!: FormGroup;
     typeReglements: { label: string; value: number }[] = filteredTypeReglement;
+    detailDialogIsNewLine = false;
+    private detailExclusionSubscriptions: Subscription[] = [];
+    private detailExclusionLock: 'prixVente' | 'remise' | null = null;
+    private suspendDetailExclusion = false;
 
     constructor(
         private livraisonService: LivraisonService,
@@ -157,7 +162,17 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
             this.mapObjectToFormGroup(this.livraison);
             this.repertoireSelected = this.listRepertoire.find((repertoire) => repertoire.id === this.livraison.repertoireId) || initObjectRepertoire();
             this.adjustDetLivraison();
+            this.applyNonAdminRestrictions();
         });
+    }
+
+    applyNonAdminRestrictions(): void {
+        if (!this.role.isAdmin) {
+            ['dateBl', 'typeReglment', 'typeReglment2', 'typeReglment3', 'typeReglment4',
+             'dateReglement', 'dateReglement2', 'dateReglement3', 'dateReglement4',
+             'numCheque', 'numCheque2', 'numCheque3', 'numCheque4',
+             'mntReglement', 'mntReglement2', 'mntReglement3', 'mntReglement4'].forEach((name) => this.formGroup.get(name)?.disable());
+        }
     }
 
     getEtablissement() {
@@ -229,18 +244,55 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
     }
 
     initFormGroupStock() {
+        this.detailExclusionSubscriptions.forEach((subscription) => subscription.unsubscribe());
+        this.detailExclusionSubscriptions = [];
+        this.detailExclusionLock = null;
+
         this.formGroupStock = this.formBuilder.group(
             {
                 designation: [{ value: this.stockSelected.designation, disabled: true }],
-                qteStock: [{ value: this.stockSelected.qteStock, disabled: true }],
+                qteStock: [{ value: this.stockSelected.qteStockImport, disabled: true }],
                 //prixVenteMin: [{ value: this.stockSelected.prixVentMin2 || 0, disabled: true }],
                 qteLivrer: [null, [Validators.required]],
                 prixVente: [this.stockSelected.pvttc, [Validators.min(0)]],
                 remiseLivraison: [null, [Validators.min(0), Validators.max(100)]],
                 montantProduit: [{ value: 0, disabled: true }]
             },
-            { validators: DetLivraisonValidator({ getStock: () => this.stockSelected }) }
+            { validators: DetLivraisonValidator({ getStock: () => this.stockSelected, getIsAdmin: () => this.role.isAdmin }) }
         );
+
+        // New detail lines: for non-admins, prixVente and remise are mutually exclusive and reversible.
+        if (!this.role.isAdmin && this.detailDialogIsNewLine) {
+            const prixVente = this.formGroupStock.get('prixVente')!;
+            const remiseLivraison = this.formGroupStock.get('remiseLivraison')!;
+
+            this.detailExclusionSubscriptions.push(
+                prixVente.valueChanges.subscribe((value) => {
+                    if (this.suspendDetailExclusion) return;
+                    if (value !== this.stockSelected.pvttc) {
+                        this.detailExclusionLock = 'prixVente';
+                        remiseLivraison.disable({ emitEvent: false });
+                    } else if (this.detailExclusionLock === 'prixVente') {
+                        this.detailExclusionLock = null;
+                        remiseLivraison.enable({ emitEvent: false });
+                    }
+                }),
+                remiseLivraison.valueChanges.subscribe((value) => {
+                    if (this.suspendDetailExclusion) return;
+                    if (Number(value ?? 0) > 0) {
+                        this.detailExclusionLock = 'remise';
+                        prixVente.disable({ emitEvent: false });
+                    } else if (this.detailExclusionLock === 'remise') {
+                        this.detailExclusionLock = null;
+                        prixVente.enable({ emitEvent: false });
+                    }
+                })
+            );
+        }
+    }
+
+    getRemiseMaxDisplay(): number {
+        return Math.floor(getRemiseMax(this.stockSelected) * 100) / 100;
     }
 
     initFormGroup() {
@@ -273,8 +325,8 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 codeTransport: [''],
                 remarqueClient: [''],
                 repertoireDesignation: [''],
-                repertoireTel1: [''],
-                repertoireTel2: [''],
+                repertoireTel1: ['', [Validators.maxLength(10)]],
+                repertoireTel2: ['', [Validators.maxLength(10)]],
                 repertoireAdresse: ['']
             },
             { validators: LivraisonValidator({ getListDetLivraison: () => this.listDetLivraison }) }
@@ -373,6 +425,7 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 this.detLivraisonSelected.stockPattc = this.stockSelected.pattc;
             }
 
+            this.detailDialogIsNewLine = true;
             this.initFormGroupStock();
             this.onChangeMontantProduit();
             this.openCloseDialogStock(true);
@@ -429,22 +482,32 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 this.stockSelected = this.listStock.find((x) => x.id === this.detLivraisonSelected.stockId) || initObjectStock();
                 this.detLivraisonSelected.stock = structuredClone(this.stockSelected);
 
+                this.detailDialogIsNewLine = false;
                 this.initFormGroupStock();
 
-                this.formGroupStock.patchValue({
-                    designation: this.stockSelected.designation,
-                    qteStock: this.stockSelected.qteStock,
-                    //prixVenteMin: this.stockSelected.prixVentMin2 || 0,
-                    prixVente: this.detLivraisonSelected.prixVente,
-                    qteLivrer: this.detLivraisonSelected.qteLivrer,
-                    remiseLivraison: this.detLivraisonSelected.remiseLivraison,
-                    montantProduit: this.detLivraisonSelected.montantProduit
-                });
+                this.suspendDetailExclusion = true;
+                try {
+                    this.formGroupStock.patchValue({
+                        designation: this.stockSelected.designation,
+                        qteStock: this.stockSelected.qteStockImport,
+                        //prixVenteMin: this.stockSelected.prixVentMin2 || 0,
+                        prixVente: this.detLivraisonSelected.prixVente,
+                        qteLivrer: this.detLivraisonSelected.qteLivrer,
+                        remiseLivraison: this.detLivraisonSelected.remiseLivraison,
+                        montantProduit: this.detLivraisonSelected.montantProduit
+                    });
+                } finally {
+                    this.suspendDetailExclusion = false;
+                }
 
                 this.formGroupStock.get('designation')?.disable();
                 this.formGroupStock.get('qteStock')?.disable();
                 //this.formGroupStock.get('prixVenteMin')?.disable();
                 this.formGroupStock.get('montantProduit')?.disable();
+                if (!this.role.isAdmin && this.livraison.id) {
+                    this.formGroupStock.get('qteLivrer')?.disable();
+                    this.formGroupStock.get('prixVente')?.disable();
+                }
 
                 this.openCloseDialogStock(true);
             } else {
@@ -455,10 +518,22 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         }
     }
 
+    limiterRemiseLivraison(event: { value: number | null }): void {
+        const remise = clampRemise(event.value);
+        if (remise !== null && remise !== event.value) {
+            this.formGroupStock.patchValue({ remiseLivraison: remise });
+        }
+    }
+
     onChangeMontantProduit() {
         let montant: number = this.formGroupStock.get('prixVente')?.value * (this.formGroupStock.get('qteLivrer')?.value || 0);
         let remise: number = montant * (this.formGroupStock.get('remiseLivraison')?.value || 0) * 0.01;
-        this.formGroupStock.patchValue({ montantProduit: montant - remise });
+        this.suspendDetailExclusion = true;
+        try {
+            this.formGroupStock.patchValue({ montantProduit: montant - remise });
+        } finally {
+            this.suspendDetailExclusion = false;
+        }
     }
 
     validerStock() {
@@ -487,14 +562,21 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         if (detLivraisonEdit && detLivraisonEdit.stockId) {
             this.detLivraisonSelected = structuredClone(detLivraisonEdit);
             if (operation === 1) {
-                this.formGroupStock.patchValue({
-                    designation: this.detLivraisonSelected.stock?.designation,
-                    //prixVenteMin: this.detLivraisonSelected.stock?.prixVentMin2 || 0,
-                    qteStock: this.detLivraisonSelected.stock?.qteStock,
-                    qteLivrer: this.detLivraisonSelected.qteLivrer,
-                    prixVente: this.detLivraisonSelected.prixVente,
-                    remiseLivraison: this.detLivraisonSelected.remiseLivraison
-                });
+                this.detailDialogIsNewLine = false;
+                this.initFormGroupStock();
+                this.suspendDetailExclusion = true;
+                try {
+                    this.formGroupStock.patchValue({
+                        designation: this.detLivraisonSelected.stock?.designation,
+                        //prixVenteMin: this.detLivraisonSelected.stock?.prixVentMin2 || 0,
+                        qteStock: this.detLivraisonSelected.stock?.qteStockImport,
+                        qteLivrer: this.detLivraisonSelected.qteLivrer,
+                        prixVente: this.detLivraisonSelected.prixVente,
+                        remiseLivraison: this.detLivraisonSelected.remiseLivraison
+                    });
+                } finally {
+                    this.suspendDetailExclusion = false;
+                }
                 this.openCloseDialogStock(true);
             } else if (operation === 2) {
                 this.openCloseDialogDeleteStock(true);
@@ -525,7 +607,7 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
     }
 
     calculerMontantTotal() {
-        this.livraison.mantantBL = this.listDetLivraison.reduce((total: number, detLivraison: DetLivraison) => total + Number(detLivraison.montantProduit), 0);
+        this.livraison.mantantBL = truncateMontant(this.listDetLivraison.reduce((total: number, detLivraison: DetLivraison) => total + Number(detLivraison.montantProduit), 0));
         this.formGroup.get('mantantBL')?.setValue(this.livraison.mantantBL);
         this.getReglementDataFromFormGroup(this.livraison, this.formGroup);
         this.livraison = ajusterMontants(this.livraison, this.livraison.mantantBL);
@@ -553,6 +635,7 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         livraison.typeReglment2 = formGroup.get('typeReglment2')?.value;
         livraison.typeReglment3 = formGroup.get('typeReglment3')?.value;
         livraison.typeReglment4 = formGroup.get('typeReglment4')?.value;
+        mapNumChequeFields(formGroup, livraison);
         livraison.mantantBL = formGroup.get('mantantBL')?.value;
         livraison.mntReglement = formGroup.get('mntReglement')?.value || 0;
         livraison.mntReglement2 = formGroup.get('mntReglement2')?.value || 0;
@@ -651,6 +734,8 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 return;
             }
 
+            // Normalize old rows on save: truncate the total and re-split the payments even if no line was edited.
+            this.calculerMontantTotal();
             this.livraison = this.mapFormGroupToObject(this.formGroup, this.livraison);
             this.prepareLivraison();
 
@@ -718,6 +803,29 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.subscription.unsubscribe();
+        this.detailExclusionSubscriptions.forEach((subscription) => subscription.unsubscribe());
+        this.detailExclusionSubscriptions = [];
+    }
+
+    showAddStock() {
+        this.ref = this.dialogService.open(StockQuickAddComponent, {
+            header: `${this.msg.buttons.ajouter} ${this.msg.components.stock.stock}`,
+            modal: true,
+            closable: false,
+            breakpoints: { '960px': '90vw' },
+            style: { width: '500px', maxWidth: '100%' }
+        });
+
+        this.ref?.onClose.subscribe((result) => {
+            if (result?.data) {
+                const stock = result.data as Stock;
+                const list = this.listStock.filter((item) => item.id !== null && Number(item.id) > 0);
+                this.listStock = [initObjectStock(), ...list, stock];
+                this.mapOfStocks = this.listStock.reduce((map, item) => map.set(Number(item.id), item.designation), new Map<number, string>());
+                this.formGroup.patchValue({ stockId: stock.id });
+                this.onChangeIdStock();
+            }
+        });
     }
 
     viderAjouterRepertoire() {

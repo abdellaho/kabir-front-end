@@ -1,6 +1,7 @@
 import { ENDPOINTS } from '@/config/endpoints';
 import { BonSortie } from '@/models/bon-sortie';
 import { BonSortieRequest } from '@/shared/classes/bon-sortie-request';
+import { BonSortiePrintRequest } from '@/shared/classes/requests/bon-sortie-print-request';
 import { getHeadersPDF } from '@/shared/classes/generic-methods';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
@@ -45,6 +46,10 @@ export class BonSortieService {
 
   imprimerBonSortie(id: bigint): Observable<Blob> {
       return this.http.get<Blob>(ENDPOINTS.BON_SORTIE.imprimer(id), { headers: getHeadersPDF(), responseType: 'blob' as 'json' });
+  }
+
+  imprimerEtat(request: BonSortiePrintRequest): Observable<Blob> {
+      return this.http.post<Blob>(ENDPOINTS.BON_SORTIE.imprimerEtat, request, { headers: getHeadersPDF(), responseType: 'blob' as 'json' });
   }
 
   serialization(obj: BonSortieRequest): any {

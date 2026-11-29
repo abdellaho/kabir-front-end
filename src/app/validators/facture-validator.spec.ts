@@ -3,13 +3,13 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { TypeReglement } from '@/shared/enums/type-reglement';
 import { FactureValidator } from '@/validators/facture-validator';
 
-function initFormGroup(overrides: Record<string, unknown> = {}): FormGroup {
+function initFormGroup(overrides: Record<string, unknown> = {}, detFactures: any[] = []): FormGroup {
     const formGroup = new FormGroup(
         {
             repertoireId: new FormControl(1),
             repertoireICE: new FormControl(''),
             dateBF: new FormControl(new Date(2026, 0, 1)),
-            mantantBL: new FormControl(100),
+            mantantBF: new FormControl(100),
             typeReglment: new FormControl(TypeReglement.ESPECE),
             mntReglement: new FormControl(100),
             dateReglement: new FormControl(new Date(2026, 0, 2)),
@@ -27,7 +27,7 @@ function initFormGroup(overrides: Record<string, unknown> = {}): FormGroup {
             dateReglement4: new FormControl(null),
             numCheque4: new FormControl('')
         },
-        { validators: FactureValidator({ getListDetFacture: () => [] }) }
+        { validators: FactureValidator({ getListDetFacture: () => detFactures }) }
     );
 
     formGroup.patchValue(overrides);
@@ -87,5 +87,45 @@ describe('FactureValidator', () => {
         const formGroup = initFormGroup({ repertoireId: 0 });
 
         expect(formGroup.errors?.['repertoireIceRequiredForEspece']).toBeUndefined();
+    });
+
+    it('accepts a negative total balanced by a negative payment', () => {
+        const formGroup = initFormGroup(
+            {
+                mantantBF: -120,
+                mntReglement: -120,
+                dateReglement: new Date(2026, 0, 2)
+            },
+            [{ montantProduit: -120 }]
+        );
+
+        expect(formGroup.errors?.['totalMntReglementNotEqualMantantBL']).toBeUndefined();
+    });
+
+    function initFormGroupWithDetails(payment: number): FormGroup {
+        return initFormGroup(
+            { mantantBF: 665.56, mntReglement: payment },
+            [{ montantProduit: 665.56 }]
+        );
+    }
+
+    it('accepts a payment equal to the truncated total (665.56 details, 665.00 payment)', () => {
+        expect(initFormGroupWithDetails(665).errors?.['totalMntReglementNotEqualMantantBL']).toBeUndefined();
+    });
+
+    it('accepts a payment equal to the exact detail total on an old row', () => {
+        expect(initFormGroupWithDetails(665.56).errors?.['totalMntReglementNotEqualMantantBL']).toBeUndefined();
+    });
+
+    it('rejects an in-between payment (665.50)', () => {
+        expect(initFormGroupWithDetails(665.5).errors?.['totalMntReglementNotEqualMantantBL']).toBeTrue();
+    });
+
+    it('rejects an in-between payment (665.99)', () => {
+        expect(initFormGroupWithDetails(665.99).errors?.['totalMntReglementNotEqualMantantBL']).toBeTrue();
+    });
+
+    it('rejects a rounded-up payment (666.00)', () => {
+        expect(initFormGroupWithDetails(666).errors?.['totalMntReglementNotEqualMantantBL']).toBeTrue();
     });
 });

@@ -22,7 +22,7 @@
 
                 <ng-template #header>
                     <tr>
-                        <th pSortableColumn="fournisseurDesignation" style="width: 45%">
+                        <th pSortableColumn="fournisseurDesignation" style="width: 50%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.cheque.fournisseurDesignation }}
                                 <p-sortIcon field="fournisseurDesignation" />
@@ -43,7 +43,7 @@
                             </div>
                         </th>
 
-                        <th pSortableColumn="etatcheque" style="width: 15%">
+                        <th pSortableColumn="etatcheque" style="width: 10%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.cheque.etatcheque }}
                                 <p-sortIcon field="etatcheque" />
@@ -60,7 +60,9 @@
                         <td>{{ p.numero }}</td>
                         <td>{{ p.montant | number:'1.2-2' }}</td>
                         <td>
-                            <p-checkbox [(ngModel)]="p.etatcheque" [binary]="true" [ngClass]="{ 'custom-disabled': true }" />
+                            <div [style]="p.etatcheque === true ? 'background-color: darkgreen; color: darkgreen' : 'background-color: red; color: red'" class="p-tag p-tag-success">
+                                {{ p.etatcheque }}
+                            </div>
                         </td>
                         <td>
                             <div class="flex gap-2">
@@ -107,7 +109,7 @@
                             <div class="flex flex-col grow basis-0">
                                 <p-floatlabel variant="on" class="full-width">
                                     <p-date-picker id="dateCheque" appendTo="body" formControlName="dateCheque" [dateFormat]="msg.formats.date_Format_DDMMYY" class="full-width" required 
-                                        [ngClass]="{ 'ng-invalid ng-dirty': formGroup.get('dateCheque')?.invalid }" />
+                                        [ngClass]="{ 'ng-invalid ng-dirty': formGroup.get('dateCheque')?.invalid }" inputStyleClass="w-full" />
                                     <label for="dateCheque">{{ msg.components.cheque.dateCheque }}</label>
                                 </p-floatlabel>
                             </div>
@@ -116,8 +118,7 @@
                         <div class="flex flex-wrap gap-6">
                             <div class="flex flex-col grow basis-0">
                                 <p-floatlabel variant="on" class="full-width">
-                                    <p-input-number id="montant" formControlName="montant" class="full-width" required [maxFractionDigits]="2"
-                                        [ngClass]="{ 'ng-invalid ng-dirty': formGroup.get('montant')?.invalid }" />
+                                    <p-input-number id="montant" formControlName="montant" class="full-width" required [maxFractionDigits]="2" />
                                     <label for="montant">{{ msg.components.cheque.montant }}</label>
                                 </p-floatlabel>
                             </div>

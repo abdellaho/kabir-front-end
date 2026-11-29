@@ -88,7 +88,7 @@
             <div class="flex flex-col md:flex-row gap-2 w-full">
                 <p-floatlabel variant="on" class="w-full">
                     <input pInputText formControlName="repertoireTel1" id="repertoireTel1"
-                        inputId="repertoireTel1" class="w-full" />
+                        inputId="repertoireTel1" class="w-full" maxlength="10" />
                     <label for="repertoireTel1">{{ msg.components.livraison.repertoire.tel1 }}</label>
                 </p-floatlabel>
             </div>
@@ -96,7 +96,7 @@
             <div class="flex flex-col md:flex-row gap-2 w-full">
                 <p-floatlabel variant="on" class="w-full">
                     <input pInputText formControlName="repertoireTel2" id="repertoireTel2"
-                        inputId="repertoireTel2" class="w-full" />
+                        inputId="repertoireTel2" class="w-full" maxlength="10" />
                     <label for="repertoireTel2">{{ msg.components.livraison.repertoire.tel2 }}</label>
                 </p-floatlabel>
             </div>
@@ -369,65 +369,78 @@
 
                 <!-- Stock select: full width on mobile, 1/6 on md+ -->
                 <div class="w-full md:w-1/6">
-                    <p-floatlabel variant="on" class="w-full">
-                        <p-select formControlName="stockId" id="stockId" inputId="stockId"
-                            [options]="listStock" appendTo="body" optionLabel="designation"
-                            optionValue="id" (onChange)="onChangeIdStock()" [filter]="true"
-                            filterBy="designation" style="height: 33px;" class="w-full"
-                            placeholder="{{ msg.components.livraison.selectStock }}">
-                            <ng-template let-stock #item>
-                                <div class="flex items-center gap-2">
-                                    @if(stock.id > 0) {
-                                        <div>{{ stock.designation }} / {{ msg.components.stock.stock }} : {{ stock.qteStock }}</div>
-                                    }
-                                </div>
-                            </ng-template>
-                        </p-select>
-                        <label for="stockId">{{ msg.components.livraison.stockId }}</label>
-                    </p-floatlabel>
+                    <div class="flex gap-2 w-full items-end">
+                        <div class="flex-[9]">
+                            <p-floatlabel variant="on" class="w-full">
+                                <p-select formControlName="stockId" id="stockId" inputId="stockId"
+                                    [options]="listStock" appendTo="body" optionLabel="designation"
+                                    optionValue="id" (onChange)="onChangeIdStock()" [filter]="true"
+                                    filterBy="designation" style="height: 33px;" class="w-full"
+                                    placeholder="{{ msg.components.livraison.selectStock }}">
+                                    <ng-template let-stock #item>
+                                        <div class="flex items-center gap-2">
+                                            @if(stock.id > 0) {
+                                                <div>{{ stock.designation }} / {{ msg.components.stock.stock }} : {{ stock.qteStockImport }}</div>
+                                            }
+                                        </div>
+                                    </ng-template>
+                                </p-select>
+                                <label for="stockId">{{ msg.components.livraison.stockId }}</label>
+                            </p-floatlabel>
+                        </div>
+                        <div class="flex-[1] flex justify-center">
+                            <p-button (click)="showAddStock()" icon="pi pi-plus" severity="success" rounded [title]="msg.buttons.ajouter" />
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Right section: full width on mobile, 5/6 on md+ -->
                 <div class="w-full md:w-5/6 flex flex-col md:flex-row gap-2">
 
                     <!-- codeTransport: 2/12 -->
-                    <div class="w-full md:w-2/12">
-                        <p-floatlabel variant="on" class="w-full">
-                            <input pInputText id="codeTransport" formControlName="codeTransport" class="w-full" />
+                    <div class="w-full md:w-2/12 min-w-0">
+                        <p-floatlabel variant="on" class="w-full min-w-0 field-narrow">
+                            <input pInputText id="codeTransport" formControlName="codeTransport" class="w-full" [title]="msg.components.livraison.codeTransport" />
                             <label for="codeTransport">{{ msg.components.livraison.codeTransport }}</label>
                         </p-floatlabel>
                     </div>
 
                     <!-- remarqueClient: 6/12 -->
-                    <div class="w-full md:w-6/12">
-                        <p-floatlabel variant="on" class="w-full">
-                            <input pInputText id="remarqueClient" formControlName="remarqueClient" class="w-full" />
+                    <div class="w-full md:w-6/12 min-w-0">
+                        <p-floatlabel variant="on" class="w-full min-w-0 field-narrow">
+                            <input pInputText id="remarqueClient" formControlName="remarqueClient" class="w-full" [title]="msg.components.livraison.remarqueClient" />
                             <label for="remarqueClient">{{ msg.components.livraison.remarqueClient }}</label>
                         </p-floatlabel>
                     </div>
 
                     <!-- Buttons: 2/12 -->
-                    <div class="w-full md:w-2/12 flex flex-col md:flex-row gap-2">
-                        @if (canFacturer()) {
-                            <button pRipple pButton [label]="msg.buttons.facturer" icon="pi pi-check" class="p-button-info" (click)="viderAjouterFacture()"></button>
-                        }
-                        <button pRipple pButton
-                            [label]="livraison.reglerNonRegler === 0 ? msg.buttons.nonRegler : msg.buttons.regler"
-                            [icon]="livraison.reglerNonRegler === 0 ? 'pi pi-times' : 'pi pi-check'"
-                            [ngClass]="livraison.reglerNonRegler === 0 ? 'p-button-danger' : 'p-button-success'"
-                            (click)="reglerNonRegler()"></button>
-                    </div>
+                    @if (role.isAdmin) {
+                        <div class="w-full md:w-2/12 flex flex-col md:flex-row gap-2">
+                            @if (role.isAdmin && canFacturer()) {
+                                <button pRipple pButton [label]="msg.buttons.facturer" icon="pi pi-check" class="p-button-info" (click)="viderAjouterFacture()"></button>
+                            }
+                            @if (role.isAdmin) {
+                                <button pRipple pButton
+                                    [label]="livraison.reglerNonRegler === 0 ? msg.buttons.nonRegler : msg.buttons.regler"
+                                    [icon]="livraison.reglerNonRegler === 0 ? 'pi pi-times' : 'pi pi-check'"
+                                    [ngClass]="livraison.reglerNonRegler === 0 ? 'p-button-danger' : 'p-button-success'"
+                                    (click)="reglerNonRegler()"></button>
+                            }
+                        </div>
+                    }
 
                     <!-- sysDate: 2/12 -->
-                    <div class="w-full md:w-2/12">
-                        <p-floatlabel variant="on" class="w-full">
-                            <p-date-picker id="sysDate" formControlName="sysDate"
-                                [dateFormat]="msg.formats.date_Format_DDMMYY"
-                                [title]="formGroup.get('sysDate')?.value | date: msg.formats.date_Format_TIME_ONLY"
-                                class="w-full" />
-                            <label for="sysDate">{{ msg.components.livraison.sysDate }}</label>
-                        </p-floatlabel>
-                    </div>
+                    @if (role.isAdmin) {
+                        <div class="w-full md:w-2/12">
+                            <p-floatlabel variant="on" class="w-full">
+                                <p-date-picker id="sysDate" formControlName="sysDate"
+                                    [dateFormat]="msg.formats.date_Format_DDMMYY"
+                                    [title]="formGroup.get('sysDate')?.value | date: msg.formats.date_Format_TIME_ONLY"
+                                    class="w-full" />
+                                <label for="sysDate">{{ msg.components.livraison.sysDate }}</label>
+                            </p-floatlabel>
+                        </div>
+                    }
 
                 </div>
             </div>
@@ -438,7 +451,7 @@
         <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listDetLivraison" dataKey="id" style="width: 100% !important;"
             [rows]="10" 
             sortMode="multiple" [showGridlines]="true" [paginator]="true"
-            [globalFilterFields]="['stockDesignation', 'stockPvttc', 'stockQteStock', 'prixVente', 'qteLivrer', 'remiseLivraison', 'montantProduit']"
+            [globalFilterFields]="['stockDesignation', 'stockPvttc', 'stock.qteStockImport', 'prixVente', 'qteLivrer', 'remiseLivraison', 'montantProduit']"
             [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
             currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
@@ -451,10 +464,10 @@
                         </div>
                     </th>
 
-                    <th pSortableColumn="stockQteStock" style="width: 10%">
+                    <th pSortableColumn="stock.qteStockImport" style="width: 10%">
                         <div class="flex items-center gap-2">
                             {{ msg.components.livraison.stock.stockExpose }}
-                            <p-sortIcon field="stockQteStock" />
+                            <p-sortIcon field="stock.qteStockImport" />
                         </div>
                     </th>
 
@@ -491,15 +504,19 @@
             <ng-template #body let-p let-rowIndex="rowIndex" let-rowgroup="rowgroup" let-rowspan="rowspan">
                 <tr [pSelectableRow]="p">
                     <td>{{ p.stock.designation }}</td>
-                    <td>{{ p.stock.qteStock }}</td>
+                    <td>{{ p.stock.qteStockImport }}</td>
                     <td>{{ p.prixVente | number:'1.2-2' }}</td>
                     <td>{{ p.qteLivrer }}</td>
                     <td>{{ p.remiseLivraison | number:'1.2-2' }}</td>
                     <td>{{ p.montantProduit | number:'1.2-2' }}</td>
                     <td style="width: 5%; min-width: 7rem">
                         <div class="flex gap-2">
-                            <p-button (click)="recuppererDetLivraison(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
-                            <p-button (click)="recuppererDetLivraison(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
+                            @if (role.isAdmin || livraison.id) {
+                                <p-button (click)="recuppererDetLivraison(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
+                            }
+                            @if (role.isAdmin || !livraison.id) {
+                                <p-button (click)="recuppererDetLivraison(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
+                            }
                         </div>
                     </td>
                 </tr>
@@ -551,7 +568,7 @@
 
                     <div class="flex flex-col grow basis-0">
                         <p-floatlabel variant="on" class="w-full">
-                            <p-inputNumber formControlName="qteLivrer" id="qteLivrer" inputId="qteLivrer" [min]="1" (onBlur)="onChangeMontantProduit()" class="w-full" />
+                            <p-inputNumber formControlName="qteLivrer" id="qteLivrer" inputId="qteLivrer" (onBlur)="onChangeMontantProduit()" class="w-full" />
                             <label for="qteLivrer">{{ msg.components.livraison.stock.qteLivrer }}</label>
                             @if (formGroupStock.errors?.['qteLivrerMustBeDifferentFromZero']) {
                                 <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.qteLivrerMustBeDifferentFromZero }}</p-message>
@@ -572,12 +589,14 @@
 
                     <div class="flex flex-col grow basis-0">
                         <p-floatlabel variant="on" class="w-full">
-                            <p-inputNumber formControlName="remiseLivraison" id="remiseLivraison" inputId="remiseLivraison" [maxFractionDigits]="2" (onBlur)="onChangeMontantProduit()" class="w-full" />
+                            <p-inputNumber formControlName="remiseLivraison" id="remiseLivraison" inputId="remiseLivraison" [min]="0" [max]="100" [maxFractionDigits]="2" (onInput)="limiterRemiseLivraison($event)" (onBlur)="onChangeMontantProduit()" class="w-full" />
                             <label for="remiseLivraison">{{ msg.components.livraison.stock.remiseLivraison }}</label>
                         </p-floatlabel>
 
                         @if (formGroupStock.errors?.['remiseLivraisonMustBeAtMostEqualRemiseMax']) {
-                            <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.remiseLivraisonMustBeAtMostEqualRemiseMax }}</p-message>
+                            <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.remiseLivraisonMustBeAtMostEqualRemiseMax }} {{ getRemiseMaxDisplay() | number:'1.0-2' }} %</p-message>
+                        } @else if (formGroupStock.get('remiseLivraison')?.hasError('max')) {
+                            <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.remiseMustBeAtMost100 }}</p-message>
                         }
                     </div>
 

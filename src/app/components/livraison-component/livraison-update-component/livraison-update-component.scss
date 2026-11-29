@@ -22,4 +22,12 @@
   p-select.custom-select > .p-select-dropdown {
     flex: 0 0 auto !important;
   }
+
+  /* Narrow float labels stay inside their own field */
+  p-floatlabel.field-narrow label {
+    max-width: calc(100% - 1.25rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

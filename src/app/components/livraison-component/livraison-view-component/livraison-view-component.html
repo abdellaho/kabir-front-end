@@ -17,11 +17,16 @@
                                 <p-datepicker [(ngModel)]="rangeDateSearch" selectionMode="range" (onSelect)="searchLivraison()" (onClear)="searchLivraison()" [readonlyInput]="true" [placeholder]="msg.search.dateDebutDateFin" class="min-w-48" inputStyleClass="h-9" />
 
                                 <p-floatlabel variant="on" class="min-w-36">
+                                    <input pInputText type="text" [(ngModel)]="livraisonInputSearch" (input)="searchByInputText()" class="w-full h-9" />
+                                    <label for="codeBl">{{ msg.buttons.search }}</label>
+                                </p-floatlabel>
+
+                                <p-floatlabel variant="on" class="min-w-36">
                                     <input pInputText [(ngModel)]="numChequeSearch" id="numCheque" inputId="numCheque" class="w-full h-9" (onBlur)="searchLivraison()" />
                                     <label for="numCheque">{{ msg.components.livraison.numCheque }}</label>
                                 </p-floatlabel>
 
-                                <p-floatlabel variant="on" class="min-w-44">
+                                <p-floatlabel variant="on" class="min-w-44" [hidden]="true">
                                     <p-select [(ngModel)]="repertoireIdSearch" (onChange)="searchLivraison()" inputId="repertoireId" [options]="listRepertoire" appendTo="body" optionLabel="designation" optionValue="id" class="w-full" [style]="{'height': '2.25rem'}" />
                                     <label for="repertoireId">{{ msg.components.livraison.repertoireId }}</label>
                                 </p-floatlabel>
@@ -32,7 +37,7 @@
                                 </p-floatlabel>
 
                                 <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-                                    <p-button [label]="msg.buttons.search" (click)="searchLivraison()" icon="pi pi-search" severity="contrast" [title]="msg.buttons.search" styleClass="h-9" />
+                                    <p-button [label]="msg.buttons.search" [hidden]="true" (click)="searchLivraison()" icon="pi pi-search" severity="contrast" [title]="msg.buttons.search" styleClass="h-9" />
                                 </div>
 
                                 <div class="flex items-center gap-2 flex-shrink-0">
@@ -222,22 +227,22 @@
                         </td>
                         
                         <td>
-                            {{ p.mntReglement | number:'1.2-2' }}
+                            {{ getMontantAffiche(p.mntReglement) | number:'1.2-2' }}
                             @if (p.dateReglement2 !== null && p.dateReglement2 !== '') {
                                 <br />
-                                {{ p.mntReglement2 | number:'1.2-2' }}
+                                {{ getMontantAffiche(p.mntReglement2) | number:'1.2-2' }}
                             }
                             @if (p.dateReglement3 !== null && p.dateReglement3 !== '') {
                                 <br />
-                                {{ p.mntReglement3 | number:'1.2-2' }}
+                                {{ getMontantAffiche(p.mntReglement3) | number:'1.2-2' }}
                             }
                             @if (p.dateReglement4 !== null && p.dateReglement4 !== '') {
                                 <br />
-                                {{ p.mntReglement4 | number:'1.2-2' }}
+                                {{ getMontantAffiche(p.mntReglement4) | number:'1.2-2' }}
                             }
                         </td>
 
-                        <td>{{ p.mantantBL | number:'1.2-2' }}</td>
+                        <td>{{ getMontantAffiche(p.mantantBL) | number:'1.2-2' }}</td>
                         <td>{{ p.codeTransport }}</td>
                         <td>{{ p.repertoireNbrOperationClient }}</td>
 
@@ -248,26 +253,24 @@
                         </td>
                         
                         <td style="width: 10%; min-width: 7rem">
-                        <div class="flex gap-2">
-                            @if (role.canModify && areInTheSameDay(p.sysDate)) {
-                                <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
-                            }
-                            @if (role.canDelete && areInTheSameDay(p.sysDate)) {
-                                <p-button (click)="recupperer(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
-                            }
-                            
-                            @if (p.facturer === false && role.canModify && areInTheSameDay(p.sysDate)) {
-                                <p-button (click)="viderAjouterFacture(p)" icon="pi pi-file" severity="info" rounded [title]="msg.buttons.facturer" />
-                            }
-                            <p-button (click)="imprimerBonLivraison(p.id)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
-                            <p-button (click)="imprimerClient(p.id)" icon="pi pi-print" severity="contrast" rounded [title]="msg.buttons.imprimer" />
-                            @if (role.isAdmin) {
-                                <p-button (click)="openCloseDialogLivrer(true, p)" icon="pi pi-undo" severity="secondary" rounded [title]="msg.buttons.livrer" />
-                            }
-                        </div>
+                            <div class="flex gap-2">
+                                @if (role.canModify && areInTheSameDay(p.sysDate)) {
+                                    <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
+                                }
+                                @if (role.canDelete && areInTheSameDay(p.sysDate)) {
+                                    <p-button (click)="recupperer(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
+                                }
+                                
+                                @if (p.facturer === false && role.canModify && areInTheSameDay(p.sysDate)) {
+                                    <p-button (click)="viderAjouterFacture(p)" icon="pi pi-file" severity="info" rounded [title]="msg.buttons.facturer" />
+                                }
+                                <p-button (click)="imprimerBonLivraison(p.id)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
+                                <p-button (click)="imprimerClient(p.id)" icon="pi pi-print" severity="contrast" rounded [title]="msg.buttons.imprimer" />
+                                <p-button (click)="openCloseDialogLivrer(true, p)" icon="pi pi-undo" severity="warn" rounded [title]="msg.buttons.livrer" />
+                            </div>
                         </td>
                     </tr>
-                    </ng-template>
+                </ng-template>
 
                 <ng-template #emptymessage>
                     <tr>

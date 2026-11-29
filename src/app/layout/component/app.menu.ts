@@ -117,7 +117,7 @@ export class AppMenu implements OnInit {
             },
             {
                 label: '',
-                items: [{ label: this.msg.menu.bonSortie, icon: 'pi pi-fw pi-truck', routerLink: ['/bon-sortie'], visible: hasPermission(this.permissions, [Permission.ALL]) }]
+                items: [{ label: this.msg.menu.bonSortie, icon: 'pi pi-fw pi-truck', routerLink: ['/bon-sortie'], visible: true }]
             },
             {
                 label: '',

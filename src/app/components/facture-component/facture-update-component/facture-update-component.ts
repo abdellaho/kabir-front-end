@@ -11,7 +11,7 @@ import { LoadingService } from '@/shared/services/loading-service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { initObjectStock, Stock } from '@/models/stock';
 import { StockService } from '@/services/stock/stock-service';
-import { ajusterMontantsFacture, getPrixVenteMin, mapToDateTimeBackEnd } from '@/shared/classes/generic-methods';
+import { ajusterMontantsFacture, clampRemise, getPrixVenteMin, getRemiseMax, mapToDateTimeBackEnd, truncateMontant } from '@/shared/classes/generic-methods';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
 import { OperationType } from '@/shared/enums/operation-type';
 import { ToastModule } from 'primeng/toast';
@@ -42,6 +42,8 @@ import { FactureRequest } from '@/shared/classes/facture-request';
 import { DetFactureValidator } from '@/validators/det-facture-validator';
 import { StateService } from '@/state/state-service';
 import { FactureData } from '@/shared/classes/facture-data';
+import { PermissionService } from '@/shared/services/permission-service';
+import { Role, initRole } from '@/shared/classes/role';
 
 @Component({
     selector: 'app-facture-update-component',
@@ -121,6 +123,7 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
     formGroupStock!: FormGroup;
     typeReglements: { label: string; value: number }[] = filteredTypeReglement;
     dataFrom: string = 'FACTURE';
+    role: Role = initRole();
 
     constructor(
         private factureService: FactureService,
@@ -131,8 +134,11 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
         private router: Router,
         private messageService: MessageService,
         private etablissementService: EtablissementService,
-        private loadingService: LoadingService
-    ) {}
+        private loadingService: LoadingService,
+        private permissionService: PermissionService
+    ) {
+        this.role = this.permissionService.getCurrentUserRole().role;
+    }
 
     ngOnInit(): void {
         this.submitted = false;
@@ -250,8 +256,12 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
                 remiseFacture: [null, [Validators.min(0), Validators.max(100)]],
                 montantProduit: [{ value: 0, disabled: true }]
             },
-            { validators: DetFactureValidator({ getStock: () => this.stockSelected }) }
+            { validators: DetFactureValidator({ getStock: () => this.stockSelected, getIsAdmin: () => this.role.isAdmin }) }
         );
+    }
+
+    getRemiseMaxDisplay(): number {
+        return Math.floor(getRemiseMax(this.stockSelected) * 100) / 100;
     }
 
     initFormGroup() {
@@ -276,7 +286,7 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
                 numRemise2: [''],
                 numRemise3: [''],
                 numRemise4: [''],
-                mantantBL: [0],
+                mantantBF: [0],
                 mntReglement: [0],
                 mntReglement2: [0],
                 mntReglement3: [0],
@@ -443,6 +453,13 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
         }
     }
 
+    limiterRemiseFacture(event: { value: number | null }): void {
+        const remise = clampRemise(event.value);
+        if (remise !== null && remise !== event.value) {
+            this.formGroupStock.patchValue({ remiseFacture: remise });
+        }
+    }
+
     onChangeMontantProduit() {
         let montant: number = this.formGroupStock.get('prixVente')?.value * (this.formGroupStock.get('qteFacturer')?.value || 0);
         let remise: number = this.formGroupStock.get('remiseFacture')?.value || 0;
@@ -518,7 +535,7 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
     }
 
     calculerMontantTotal() {
-        this.facture.mantantBF = this.listDetFacture.reduce((total: number, detFacture: DetFacture) => total + Number(detFacture.montantProduit), 0);
+        this.facture.mantantBF = truncateMontant(this.listDetFacture.reduce((total: number, detFacture: DetFacture) => total + Number(detFacture.montantProduit), 0));
         this.formGroup.get('mantantBF')?.setValue(this.facture.mantantBF);
         this.getReglementDataFromFormGroup(this.facture, this.formGroup);
         this.facture = ajusterMontantsFacture(this.facture, this.facture.mantantBF);
@@ -619,6 +636,8 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
                 return;
             }
 
+            // Normalize old rows on save: truncate the total and re-split the payments even if no line was edited.
+            this.calculerMontantTotal();
             this.facture = this.mapFormGroupToObject(this.formGroup, this.facture);
             this.prepareFacture();
 

@@ -33,7 +33,7 @@ import { filteredTypeReglement } from '@/shared/enums/type-reglement';
 import { DetAchatFactureValidator } from '@/validators/det-achat-facture-validator';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { DetAchatFactureTVA, initObjectDetAchatFactureTVA } from '@/models/det-achat-facture-tva';
-import { DetAchatFactureTVAValidator } from '@/validators/det-achat-facture-tva-validator';
+import { isTvaLigneValide, isTvaLigneVide, recalculerTva } from '@/shared/classes/tva-calculs';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { CommonSearchModel, initCommonSearchModel } from '@/search/common-search-model';
 import { StateService } from '@/state/state-service';
@@ -88,6 +88,7 @@ export class AchatFactureComponent {
     achatFactureAncien: AchatFacture = initObjectAchatFacture();
     selectedAchatFacture!: AchatFacture;
     detAchatFacture: DetAchatFacture = initObjectDetAchatFacture();
+    tvaDraft: DetAchatFactureTVA | null = null;
     stock: Stock = initObjectStock();
     mapOfStock: Map<number, string> = new Map<number, string>();
     mapOfFournisseur: Map<number, string> = new Map<number, string>();
@@ -95,14 +96,12 @@ export class AchatFactureComponent {
     typeReglements: { label: string; value: number }[] = filteredTypeReglement;
     dialogSupprimer: boolean = false;
     dialogAjouterDetAchatFacture: boolean = false;
-    dialogAjouterDetAchatFactureTVA: boolean = false;
     dialogSupprimerDetAchatFacture: boolean = false;
     dialogAjouter: boolean = false;
     dialogImprimer: boolean = false;
     submitted: boolean = false;
     formGroup!: FormGroup;
     formGroupDetAchatFacture!: FormGroup;
-    formGroupDetAchatFactureTVA!: FormGroup;
     formGroupImprimer!: FormGroup;
     typeImpression: number = 0;
     msg = APP_MESSAGES;
@@ -129,7 +128,7 @@ export class AchatFactureComponent {
         this.getAllFournisseur();
         this.initFormGroup();
         this.initFormGroupDetAchatFacture();
-        this.initFormGroupDetAchatFactureTVA();
+        this.appliquerDefautsDetAchatFacture(this.stock);
     }
 
     clear(table: Table) {
@@ -154,6 +153,14 @@ export class AchatFactureComponent {
         );
     }
 
+    appliquerDefautsDetAchatFacture(stock: Stock) {
+        this.formGroupDetAchatFacture.patchValue({
+            prixAchatTtc: stock.pattc ?? 0,
+            remiseAchat: 0,
+            mantantTTC: null
+        });
+    }
+
     initFormGroupImprimer(type: number) {
         if (type === 2) {
             this.formGroupImprimer = this.formBuilder.group({
@@ -173,17 +180,6 @@ export class AchatFactureComponent {
                 dateFin: [new Date()],
             });
         }
-    }
-
-    initFormGroupDetAchatFactureTVA() {
-        this.formGroupDetAchatFactureTVA = this.formBuilder.group(
-            {
-                taux: [null, [Validators.max(100)]],
-                mntTVA: [null],
-                mntHT: [null, [Validators.required]]
-            },
-            { validators: DetAchatFactureTVAValidator }
-        );
     }
 
     initFormGroup() {
@@ -318,6 +314,7 @@ export class AchatFactureComponent {
 
     onChangeIdStock() {
         this.initFormGroupDetAchatFacture();
+        this.appliquerDefautsDetAchatFacture(this.stock);
         if (this.formGroup.get('stockId')?.value > BigInt(0)) {
             let stock: Stock = this.listStock.find((e) => e.id === this.formGroup.get('stockId')?.value) || initObjectStock();
             this.isValid = false;
@@ -357,12 +354,10 @@ export class AchatFactureComponent {
                 this.stock = this.listStock.find((stock: Stock) => stock.id === this.formGroup.get('stockId')?.value) || initObjectStock();
                 this.formGroupDetAchatFacture.patchValue({
                     designation: this.stock.designation,
-                    prixAchatTtc: null,
-                    remiseAchat: null,
                     qteAcheter: null,
-                    uniteGratuit: null,
-                    mantantTTC: null
+                    uniteGratuit: null
                 });
+                this.appliquerDefautsDetAchatFacture(stock);
 
                 this.formGroupDetAchatFacture.get('designation')?.disable();
                 this.isValid = true;
@@ -381,13 +376,11 @@ export class AchatFactureComponent {
         this.formGroupDetAchatFacture.patchValue({
             stockId: BigInt(0),
             qteStock: 0,
-            prixAchatTtc: null,
-            remiseAchat: null,
             uniteGratuit: null,
             qteAcheter: null,
-            mantantTTC: null,
             designation: ''
         });
+        this.appliquerDefautsDetAchatFacture(this.stock);
         this.formGroupDetAchatFacture.get('designation')?.disable();
         this.formGroupDetAchatFacture.get('qteStock')?.disable();
         this.formGroupDetAchatFacture.get('mantantTTC')?.disable();
@@ -420,7 +413,9 @@ export class AchatFactureComponent {
     calculerMntTtc() {
         this.achatFacture.mntTtc = 0;
         if (this.listDetAchatFactureTVA && this.listDetAchatFactureTVA.length > 0) {
-            let total = this.listDetAchatFactureTVA.reduce((acc, detAchatFactureTVA) => acc + detAchatFactureTVA.mntTTC, 0);
+            let total = this.listDetAchatFactureTVA
+                .filter((detAchatFactureTVA) => detAchatFactureTVA !== this.tvaDraft)
+                .reduce((acc, detAchatFactureTVA) => acc + detAchatFactureTVA.mntTTC, 0);
             this.achatFacture.mntTtc = total;
         }
     }
@@ -590,10 +585,6 @@ export class AchatFactureComponent {
         this.dialogSupprimerDetAchatFacture = openClose;
     }
 
-    openCloseDialogAjouterDetAchatFactureTVA(openClose: boolean): void {
-        this.dialogAjouterDetAchatFactureTVA = openClose;
-    }
-
     openCloseDialogImprimer(openClose: boolean): void {
         this.dialogImprimer = openClose;
     }
@@ -630,6 +621,7 @@ export class AchatFactureComponent {
         this.submitted = false;
         this.listDetAchatFacture = [];
         this.listDetAchatFactureTVA = [];
+        this.tvaDraft = null;
         this.achatFacture = initObjectAchatFacture();
         this.achatFactureAncien = initObjectAchatFacture();
         let numAchat: number = await this.getLastNumAchatFacture();
@@ -669,6 +661,7 @@ export class AchatFactureComponent {
                         this.mapDateFromBackend(this.achatFacture);
                         this.listDetAchatFacture = data.detAchatFactures;
                         this.listDetAchatFactureTVA = data.detAchatFactureTVA;
+                        this.tvaDraft = null;
                         this.achatFactureAncien = structuredClone(data.achatFacture);
 
                         this.listDetAchatFacture.forEach((detAchatFacture: DetAchatFacture) => {
@@ -763,6 +756,18 @@ export class AchatFactureComponent {
     }
 
     async miseAjour(): Promise<void> {
+        if (this.tvaDraft !== null) {
+            if (isTvaLigneValide(this.tvaDraft)) {
+                this.tvaDraft = null;
+            } else if (isTvaLigneVide(this.tvaDraft)) {
+                this.listDetAchatFactureTVA = this.listDetAchatFactureTVA.filter((det) => det !== this.tvaDraft);
+                this.tvaDraft = null;
+            } else {
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageFormInvalid });
+                return;
+            }
+        }
+
         this.submitted = true;
         this.loadingService.show();
         let achatFactureEdit: AchatFacture = { ...this.achatFacture };
@@ -784,6 +789,7 @@ export class AchatFactureComponent {
                         this.messageService.add({ severity: 'success', summary: this.msg.summary.labelSuccess, closable: true, detail: this.msg.messages.messageUpdateSuccess });
 
                         this.listDetAchatFacture = [];
+                        this.tvaDraft = null;
                         this.checkIfListIsNull();
                         this.listAchatFactureFixe = this.updateList(data, this.listAchatFactureFixe, OperationType.MODIFY);
                         this.listAchatFacture = [...this.listAchatFactureFixe];
@@ -805,6 +811,7 @@ export class AchatFactureComponent {
                         this.messageService.add({ severity: 'success', summary: this.msg.summary.labelSuccess, closable: true, detail: this.msg.messages.messageAddSuccess });
 
                         this.listDetAchatFacture = [];
+                        this.tvaDraft = null;
                         this.checkIfListIsNull();
                         this.listAchatFactureFixe = this.updateList(data, this.listAchatFactureFixe, OperationType.ADD);
                         this.listAchatFacture = [...this.listAchatFactureFixe];
@@ -858,27 +865,39 @@ export class AchatFactureComponent {
     /***************************************** DetAchatFactureTVA ***************************************/
 
     viderAjouterDetAchatFactureTVA() {
-        this.initFormGroupDetAchatFactureTVA();
-        this.openCloseDialogAjouterDetAchatFactureTVA(true);
+        if (this.tvaDraft && isTvaLigneVide(this.tvaDraft)) {
+            return;
+        }
+        if (this.tvaDraft) {
+            this.listDetAchatFactureTVA = this.listDetAchatFactureTVA.filter((det) => det !== this.tvaDraft);
+        }
+        const tvaDraft = initObjectDetAchatFactureTVA();
+        this.listDetAchatFactureTVA = [tvaDraft, ...this.listDetAchatFactureTVA];
+        this.tvaDraft = tvaDraft;
     }
 
-    mapFormGroupToObjectDetAchatFactureTVA(detAchatFactureTVA: DetAchatFactureTVA): DetAchatFactureTVA {
-        detAchatFactureTVA.mntHT = this.formGroupDetAchatFactureTVA.value.mntHT || 0;
-        detAchatFactureTVA.mntTVA = this.formGroupDetAchatFactureTVA.value.mntTVA || 0;
-        detAchatFactureTVA.taux = this.formGroupDetAchatFactureTVA.value.taux || 0;
-
-        detAchatFactureTVA.mntTTC = detAchatFactureTVA.mntHT + detAchatFactureTVA.mntTVA;
-        return detAchatFactureTVA;
+    recalculerTvaRow(detAchatFactureTVA: DetAchatFactureTVA) {
+        recalculerTva(detAchatFactureTVA);
     }
 
-    ajouterDetAchatFactureTVA() {
-        let detAchatFactureTVA = this.mapFormGroupToObjectDetAchatFactureTVA(initObjectDetAchatFactureTVA());
-        this.listDetAchatFactureTVA = [...this.listDetAchatFactureTVA, detAchatFactureTVA];
-        this.openCloseDialogAjouterDetAchatFactureTVA(false);
+    isTvaRowValid(detAchatFactureTVA: DetAchatFactureTVA | null): boolean {
+        return detAchatFactureTVA !== null && isTvaLigneValide(detAchatFactureTVA);
     }
 
-    supprimerDetAchatFactureTVA(event: Event, index: number) {
-        console.log('index', index, 'event', event);
+    validerTvaRow() {
+        if (this.tvaDraft && isTvaLigneValide(this.tvaDraft)) {
+            this.tvaDraft = null;
+        }
+    }
+
+    annulerTvaRow() {
+        if (this.tvaDraft) {
+            this.listDetAchatFactureTVA = this.listDetAchatFactureTVA.filter((det) => det !== this.tvaDraft);
+            this.tvaDraft = null;
+        }
+    }
+
+    supprimerDetAchatFactureTVA(event: Event, detAchatFactureTVA: DetAchatFactureTVA) {
         this.confirmationService.confirm({
             target: event.target as EventTarget,
             message: this.msg.messages.messageDeleteConfirm,
@@ -895,8 +914,9 @@ export class AchatFactureComponent {
                 label: this.msg.summary.labelSave
             },
             accept: () => {
-                if (index > -1 && index < this.listDetAchatFactureTVA.length) {
-                    this.listDetAchatFactureTVA = this.listDetAchatFactureTVA.slice(0, index).concat(this.listDetAchatFactureTVA.slice(index + 1));
+                this.listDetAchatFactureTVA = this.listDetAchatFactureTVA.filter((det) => det !== detAchatFactureTVA);
+                if (this.tvaDraft === detAchatFactureTVA) {
+                    this.tvaDraft = null;
                 }
                 this.messageService.add({ severity: 'info', summary: this.msg.summary.labelInfo, detail: this.msg.messages.messageDeleteSuccess });
             },

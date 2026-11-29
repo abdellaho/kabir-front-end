@@ -130,6 +130,15 @@ describe('LivraisonFactureService', () => {
         expect(detFacture.benepourcentage).toBe(20);
     });
 
+    it('truncates the copied total and re-splits the copied payments', async () => {
+        const livraison: Livraison = { ...livraisonSaved(), mantantBL: 108.56, mntReglement: 108.56 };
+
+        const data = await service.buildFactureData(livraison, [detWithStockOnly()], factureLists());
+
+        expect(data!.facture.mantantBF).toBe(108);
+        expect(data!.facture.mntReglement).toBe(108);
+    });
+
     it('keeps the full price on a facturer100 line with a 100% remise', async () => {
         const livraison: Livraison = { ...livraisonSaved(), facturer100: true };
         const det: DetLivraison = { ...detWithStockOnly(), remiseLivraison: 100, montantProduit: 0 };

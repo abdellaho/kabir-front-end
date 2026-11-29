@@ -176,24 +176,26 @@
                         </div>
 
                         <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-3/6">
-                                <p-floatlabel variant="on" class="w-full">
-                                    <p-date-picker id="dateAvances1" formControlName="dateAvances1" appendTo="body"
-                                        [dateFormat]="msg.formats.date_Format_DDMMYY" required class="w-full" inputStyleClass="w-full" 
-                                        [ngClass]="{ 'ng-invalid ng-dirty': submitted && formGroup.get('dateAvances1')?.invalid }" />
-                                    <label for="dateAvances1">{{ msg.components.achatEtranger.dateAvances1 }}</label>
-                                </p-floatlabel>
+                            <div class="flex flex-row gap-1 md:w-3/6">
+                                <div class="w-full md:w-1/2">
+                                    <p-floatlabel variant="on" class="w-full">
+                                        <p-date-picker id="dateAvances1" formControlName="dateAvances1" appendTo="body"
+                                            [dateFormat]="msg.formats.date_Format_DDMMYY" required class="w-full" inputStyleClass="w-full" 
+                                            [ngClass]="{ 'ng-invalid ng-dirty': submitted && formGroup.get('dateAvances1')?.invalid }" />
+                                        <label for="dateAvances1">{{ msg.components.achatEtranger.dateAvances1 }}</label>
+                                    </p-floatlabel>
 
-                                @if (formGroup.errors?.['dateAvances1Required']) {
-                                    <p-message severity="error" variant="simple" size="small">{{ msg.components.achatEtranger.errors.dateAvances1Required }}</p-message>
-                                }
-                            </div>
+                                    @if (formGroup.errors?.['dateAvances1Required']) {
+                                        <p-message severity="error" variant="simple" size="small">{{ msg.components.achatEtranger.errors.dateAvances1Required }}</p-message>
+                                    }
+                                </div>
 
-                            <div class="w-full md:w-1/6">
-                                <p-floatlabel variant="on" class="w-full">
-                                    <p-inputnumber formControlName="mantantAvancs1" inputId="mantantAvancs1" [maxFractionDigits]="2" (onBlur)="calculerMntTotal('mantantAvancs1')" class="w-full" styleClass="w-full" inputStyleClass="w-full" />
-                                    <label for="mantantAvancs1">{{ msg.components.achatEtranger.mantantAvancs1 }}</label>
-                                </p-floatlabel>
+                                <div class="w-full md:w-1/2">
+                                    <p-floatlabel variant="on" class="w-full">
+                                        <p-inputnumber formControlName="mantantAvancs1" inputId="mantantAvancs1" [maxFractionDigits]="2" (onBlur)="calculerMntTotal('mantantAvancs1')" class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+                                        <label for="mantantAvancs1">{{ msg.components.achatEtranger.mantantAvancs1 }}</label>
+                                    </p-floatlabel>
+                                </div>
                             </div>
 
                             <div class="w-full md:w-1/6">
@@ -215,21 +217,32 @@
                                     <label for="mantantAvancs2">{{ msg.components.achatEtranger.mantantAvancs2 }}</label>
                                 </p-floatlabel>
                             </div>
-                        </div>
 
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-3/6">
+                            <div class="w-full md:w-1/6">
                                 <p-floatlabel variant="on" class="w-full">
                                     <p-inputnumber formControlName="totalPaye" inputId="totalPaye" [maxFractionDigits]="2" class="w-full"  styleClass="w-full" inputStyleClass="w-full" />
                                     <label for="totalPaye">{{ msg.components.achatEtranger.totalPaye }}</label>
                                 </p-floatlabel>
                             </div>
+                        </div>
 
-                            <div class="w-full md:w-1/6">
-                                <p-floatlabel variant="on" class="w-full">
-                                    <p-inputnumber formControlName="mntTransportIntern" inputId="mntTransportIntern" [maxFractionDigits]="2" (onBlur)="calculerMntTotal('mntTransportIntern')" class="w-full" styleClass="w-full" inputStyleClass="w-full" />
-                                    <label for="mntTransportIntern">{{ msg.components.achatEtranger.mntTransportIntern }}</label>
-                                </p-floatlabel>
+                        <div class="flex flex-row gap-1">
+                            <div class="flex flex-row gap-1 md:w-3/6">
+                                <div class="w-full md:w-1/2">
+                                    <p-floatlabel variant="on" class="w-full">
+                                        <p-select formControlName="stockId" inputId="stockId"
+                                            [options]="listStock" appendTo="body" optionLabel="designation" (onChange)="onChangeIdStock()"
+                                            optionValue="id" style="height: 30px;" class="w-full" />
+                                        <label for="stockId">{{ msg.components.achatSimple.stockId }}</label>
+                                    </p-floatlabel>
+                                </div>
+
+                                <div class="w-full md:w-1/2">
+                                    <p-floatlabel variant="on" class="w-full">
+                                        <p-inputnumber formControlName="mntTransportIntern" inputId="mntTransportIntern" [maxFractionDigits]="2" (onBlur)="calculerMntTotal('mntTransportIntern')" class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+                                        <label for="mntTransportIntern">{{ msg.components.achatEtranger.mntTransportIntern }}</label>
+                                    </p-floatlabel>
+                                </div>
                             </div>
 
                             <div class="w-full md:w-1/6">
@@ -245,17 +258,6 @@
                                     <label for="mntMagasinage">{{ msg.components.achatEtranger.mntMagasinage }}</label>
                                 </p-floatlabel>
                             </div>
-                        </div>
-
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-3/6">
-                                <p-floatlabel variant="on" class="w-full">
-                                    <p-select formControlName="stockId" inputId="stockId"
-                                        [options]="listStock" appendTo="body" optionLabel="designation" (onChange)="onChangeIdStock()"
-                                        optionValue="id" style="height: 30px;" class="w-full" />
-                                    <label for="stockId">{{ msg.components.achatSimple.stockId }}</label>
-                                </p-floatlabel>
-                            </div>
 
                             <div class="w-full md:w-1/6">
                                 <p-floatlabel variant="on" class="w-full">
@@ -264,9 +266,6 @@
                                     <label for="totalAllMnt">{{ msg.components.achatEtranger.totalAllMnt }}</label>
                                 </p-floatlabel>
                             </div>
-
-                            <div class="w-full md:w-1/6"></div>
-                            <div class="w-full md:w-1/6"></div>
                         </div>
                     </div>
 

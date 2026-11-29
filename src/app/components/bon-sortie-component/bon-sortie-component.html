@@ -10,16 +10,16 @@
                     <div class="my-2" style="margin-right: 0.5ch;">
                         <input pInputText type="text" placeholder="{{ msg.components.bonSortie.search }}" (input)="searchByCommercial()" [(ngModel)]="commercialDesignationSearch" />
                     </div>
-                </ng-template>
-
-                <ng-template pTemplate="right">
+                    <div class="my-2" style="margin-right: 0.5ch;">
+                        <button pButton pRipple [label]="msg.components.bonSortie.imprimer.label" icon="pi pi-print" severity="warn" (click)="openCloseDialogConsulter(true)"></button>
+                    </div>
                 </ng-template>
             </p-toolbar>
 
             <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listBonSortie" dataKey="id"
                 [rows]="10"
                 selectionMode="single" [(selection)]="selectedBonSortie" dataKey="id"
-                sortMode="multiple" [showGridlines]="true" [paginator]="true"
+                sortMode="multiple" [multiSortMeta]="[{ field: 'dateOperation', order: -1 }]" [showGridlines]="true" [paginator]="true"
                 [globalFilterFields]="['codeSortie', 'dateOperation', 'commercialDesignation', 'mnt']"
                 [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
@@ -67,8 +67,8 @@
 
                         <td style="min-width: 7rem">
                             <div class="flex gap-2">
-                                <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
-                                <p-button (click)="recupperer(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
+                                <p-button (click)="recupperer(1, p)" [disabled]="!canModifyRepertoire(p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
+                                <p-button (click)="recupperer(2, p)" [disabled]="!canModifyRepertoire(p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
                                 <p-button (click)="imprimer(p)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
                             </div>
                         </td>
@@ -107,7 +107,7 @@
                             <div class="flex flex-col grow basis-0">
                                 <p-floatlabel variant="on" class="w-full">
                                     <p-date-picker id="dateOperation" formControlName="dateOperation" appendTo="body" class="w-full"
-                                        [dateFormat]="msg.formats.date_Format_DDMMYY" required
+                                        [dateFormat]="msg.formats.date_Format_DDMMYY" required inputStyleClass="w-full"
                                         [ngClass]="{ 'ng-invalid ng-dirty': submitted && formGroup.get('dateOperation')?.invalid }" />
                                     <label for="dateOperation">{{ msg.components.bonSortie.dateOperation }}</label>
                                 </p-floatlabel>
@@ -117,22 +117,22 @@
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="commercialId" inputId="commercialId" class="w-full"
                                         [options]="listPersonnel" appendTo="body" optionLabel="designation"
-                                        optionValue="id" style="height: 30px;" />
+                                        optionValue="id" class="w-full custom-select" />
                                     <label for="commercialId">{{ msg.components.bonSortie.commercialId }}</label>
                                 </p-floatlabel>
                             </div>
+                        </div>
 
+                        <div class="flex flex-wrap gap-6">
                             <div class="flex flex-col grow basis-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="stockId" inputId="stockId" class="w-full"
                                         [options]="listStock" appendTo="body" optionLabel="designation" (onChange)="onChangeIdStock()"
-                                        optionValue="id" style="height: 30px;" />
+                                        optionValue="id" class="w-full custom-select" />
                                     <label for="stockId">{{ msg.components.bonSortie.stockId }}</label>
                                 </p-floatlabel>
                             </div>
-                        </div>
-                        
-                        <div class="flex flex-wrap gap-6">
+
                             <div class="flex flex-col grow basis-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-inputNumber name="qteStock" id="qteStock" formControlName="qteStock" class="w-full"/>
@@ -142,16 +142,21 @@
 
                             <div class="flex flex-col grow basis-0">
                                 <p-floatlabel class="w-full" variant="on">
+                                    <p-inputNumber name="mnt" id="mnt" inputId="mnt" formControlName="mnt" [minFractionDigits]="2" class="w-full" />
+                                    <label for="mnt">{{ msg.components.bonSortie.mnt }}</label>
+                                </p-floatlabel>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-6">
+                            <div class="flex flex-col grow basis-0">
+                                <p-floatlabel class="w-full" variant="on">
                                     <input pInputText name="qteSortie" id="qteSortie" formControlName="qteSortie" class="w-full"/>
                                     <label for="qteSortie">{{ msg.components.bonSortie.qteSortie }}</label>
                                 </p-floatlabel>
                             </div>
-                            
+
                             <div class="flex flex-col grow basis-0">
-                                <p-floatlabel class="w-full" variant="on">
-                                    <p-inputNumber name="mntProduit" id="mntProduit" formControlName="mntProduit" [minFractionDigits]="2" class="w-full" />
-                                    <label for="mntProduit">{{ msg.components.bonSortie.mntProduit }}</label>
-                                </p-floatlabel>
                             </div>
 
                             <div class="flex flex-col grow basis-0">
@@ -172,7 +177,7 @@
                         <p-table #dtDetStockDepot size="small" class="p-datatable-sm my-custom-datatable" [value]="listDetailBonSortie" dataKey="stockId" style="width: 100% !important;"
                             [rows]="10" 
                             sortMode="multiple" [showGridlines]="true" [paginator]="true"
-                            [globalFilterFields]="['stockDesignation', 'stockPvttc', 'stockQteStock', 'qteSortie', 'mntProduit']"
+                            [globalFilterFields]="['stockDesignation', 'stockPvttc', 'stockQteStockImport', 'qteSortie', 'mntProduit']"
                             [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
                             currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
@@ -192,10 +197,10 @@
                                         </div>
                                     </th>
 
-                                    <th pSortableColumn="stockQteStock" style="width: 14%">
+                                    <th pSortableColumn="stockQteStockImport" style="width: 14%">
                                         <div class="flex items-center gap-2">
-                                            {{ msg.components.bonSortie.stock.qteStock }}
-                                            <p-sortIcon field="stockQteStock" />
+                                            {{ msg.components.bonSortie.stock.qteStockImport }}
+                                            <p-sortIcon field="stockQteStockImport" />
                                         </div>
                                     </th>
 
@@ -220,7 +225,7 @@
                                 <tr [pSelectableRow]="p">
                                     <td>{{ p.stockDesignation }}</td>
                                     <td>{{ p.stockPvttc | number:'1.2-2' }}</td>
-                                    <td>{{ p.stockQteStock }}</td>
+                                    <td>{{ p.stockQteStockImport }}</td>
                                     <td>{{ p.qteSortie }}</td>
                                     <td>{{ p.mntProduit * p.qteSortie | number:'1.2-2' }}</td>
                                     <td>
@@ -252,6 +257,48 @@
                     class="p-button-outlined p-button-danger" (click)="openCloseDialogAjouter(false)"></button>
                 <button pButton pRipple [label]="msg.buttons.valider" icon="pi pi-check" class="p-button-success"
                     (click)="miseAjour()" [disabled]="!formGroup.valid"></button>
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog [(visible)]="dialogConsulter" [header]="msg.components.bonSortie.imprimer.label" [modal]="true"
+            [style]="{ width: '600px', maxWidth: '100%' }" [breakpoints]="{ '960px': '90vw', '640px': '95vw' }" [closable]="false">
+            <ng-template pTemplate="content">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" style="margin-top: 5px;">
+                    <div class="flex flex-col">
+                        <p-floatlabel variant="on">
+                            <p-datepicker inputId="dateDebutConsulter" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" [readonlyInput]="true" [(ngModel)]="dateDebutConsulter" class="w-full" inputStyleClass="w-full" />
+                            <label for="dateDebutConsulter">{{ msg.components.bonSortie.imprimer.dateDebut }}</label>
+                        </p-floatlabel>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <p-floatlabel variant="on">
+                            <p-datepicker inputId="dateFinConsulter" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" [readonlyInput]="true" [(ngModel)]="dateFinConsulter" class="w-full" inputStyleClass="w-full" />
+                            <label for="dateFinConsulter">{{ msg.components.bonSortie.imprimer.dateFin }}</label>
+                        </p-floatlabel>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <p-floatlabel variant="on">
+                            <p-select inputId="commercialIdConsulter" class="w-full" [options]="listPersonnel" appendTo="body"
+                                optionLabel="designation" optionValue="id" [(ngModel)]="commercialIdConsulter" style="height: 30px;" />
+                            <label for="commercialIdConsulter">{{ msg.components.bonSortie.imprimer.commercial }}</label>
+                        </p-floatlabel>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <p-floatlabel variant="on">
+                            <p-select inputId="stockIdConsulter" class="w-full" [options]="listStockConsulter" appendTo="body"
+                                optionLabel="designation" optionValue="id" [(ngModel)]="stockIdConsulter" style="height: 30px;" />
+                            <label for="stockIdConsulter">{{ msg.components.bonSortie.imprimer.produit }}</label>
+                        </p-floatlabel>
+                    </div>
+                </div>
+            </ng-template>
+
+            <ng-template pTemplate="footer">
+                <button pButton pRipple [label]="msg.components.bonSortie.imprimer.consulter" icon="pi pi-print" class="p-button-success" (click)="consulter()"></button>
+                <button pButton pRipple [label]="msg.components.bonSortie.imprimer.fermer" icon="pi pi-times" class="p-button-outlined p-button-danger" (click)="openCloseDialogConsulter(false)"></button>
             </ng-template>
         </p-dialog>
 

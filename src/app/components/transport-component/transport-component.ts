@@ -10,8 +10,7 @@ import { LoadingService } from '@/shared/services/loading-service';
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MenuItem, MessageService } from 'primeng/api';
-import { SplitButtonModule } from 'primeng/splitbutton';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -53,7 +52,6 @@ import { PermissionService } from '@/shared/services/permission-service';
         InputTextModule,
         MessageModule,
         SelectModule,
-        SplitButtonModule,
         Ripple
     ],
     templateUrl: './transport-component.html',
@@ -65,7 +63,6 @@ export class TransportComponent {
     //Ajouter ---> Type* + Designation* + Ville* + Tel 1 + Tel2 + Tel 3 + ICE + Commentaire(Observation) + Commercial + Plafond
 
     utilisateurConnecte!: Personnel;
-    printItems: MenuItem[] = [];
     typeRepertoireImprim: number = 1;
     typeRepertoireImprimPharmacie: { label: string; value: number }[] = [];
 
@@ -110,7 +107,6 @@ export class TransportComponent {
         this.repertoireInputSearch = '';
         this.personnelIdSearch = BigInt(0);
         this.typeOfList = 0;
-        this.initPrintItems();
         this.search();
         this.getAllVille();
         this.getAllPersonnel();
@@ -123,10 +119,6 @@ export class TransportComponent {
         const { personnel, role } = this.permissionService.getCurrentUserRole(Permission.AJOUTER_TRANSPORT, Permission.MODIFIER_TRANSPORT, Permission.SUPPRIMER_TRANSPORT);
         this.utilisateurConnecte = personnel;
         this.role = role;
-    }
-
-    initPrintItems() {
-        this.printItems = [{ label: `${this.msg.buttons.consulter} ${this.msg.buttons.transport}`, icon: 'pi pi-print', command: () => this.imprimerTransport() }];
     }
 
     clear(table: Table) {
@@ -645,6 +637,8 @@ export class TransportComponent {
     }
 
     imprimerTransport(): void {
+        this.loadingService.show();
+
         let commonSearchModel: CommonSearchModel = initCommonSearchModel();
         commonSearchModel.typeRepertoire = 3;
 

@@ -435,6 +435,38 @@ export function getRemiseMax(stock: Stock): number {
     return stock.remiseMax4 > 0 ? stock.remiseMax4 : stock.remiseMax3 > 0 ? stock.remiseMax3 : stock.remiseMax2 > 0 ? stock.remiseMax2 : stock.remiseMax1;
 }
 
+/** Drops the decimal part of a BL/BF total (665.56 -> 665), no rounding. */
+export function truncateMontant(value: number | null | undefined): number {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+        return 0;
+    }
+    return Math.trunc(Number(value));
+}
+
+/** Mirrors the main stock screen: no positive min price / pvttc means no remise allowance. */
+export function calculerRemiseMax1(pvttc: number | null | undefined, prixVentMin1: number | null | undefined): number {
+    if (!pvttc || pvttc <= 0 || !prixVentMin1 || prixVentMin1 <= 0) {
+        return 0;
+    }
+    return Math.max(0, (pvttc - prixVentMin1) / (pvttc * 0.01));
+}
+
+/** Keeps a typed remise inside 0..100; an absent or non-finite value stays null. */
+export function clampRemise(value: number | null | undefined): number | null {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+        return null;
+    }
+    return Math.min(100, Math.max(0, Number(value)));
+}
+
+export function mapNumChequeFields(formGroup: FormGroup, livraison: Livraison): Livraison {
+    livraison.numCheque = formGroup.get('numCheque')?.value;
+    livraison.numCheque2 = formGroup.get('numCheque2')?.value;
+    livraison.numCheque3 = formGroup.get('numCheque3')?.value;
+    livraison.numCheque4 = formGroup.get('numCheque4')?.value;
+    return livraison;
+}
+
 export function findInvalidControls(formGroup: FormGroup): string[] {
     const invalid = [];
     const controls = formGroup.controls;

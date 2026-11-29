@@ -1,4 +1,4 @@
-import { areInTheSameDay, arrayToMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate } from '@/shared/classes/generic-methods';
+import { areInTheSameDay, arrayToMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate, truncateMontant } from '@/shared/classes/generic-methods';
 import { Component, OnInit } from '@angular/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -99,6 +99,10 @@ export class FactureViewComponent implements OnInit {
         const { personnel, role } = this.permissionService.getCurrentUserRole(Permission.AJOUTER_FACTURE, Permission.MODIFIER_FACTURE, Permission.SUPPRIMER_FACTURE);
         this.utilisateurConnecte = personnel;
         this.role = role;
+    }
+
+    getMontantAffiche(value: number | null | undefined): number {
+        return truncateMontant(value);
     }
 
     initObjectFournisseurSearch(archiver: boolean, supprimer: boolean): Fournisseur {

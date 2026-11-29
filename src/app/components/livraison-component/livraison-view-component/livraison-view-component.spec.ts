@@ -165,4 +165,49 @@ describe('LivraisonViewComponent - Consulter etats 2/4/5/6 + numCheque + Livrer 
             jasmine.objectContaining({ type: 6, reglerNonRegler: 0, villeId: 0, repertoireClientId2: 7 })
         );
     });
+
+    it('getMontantAffiche truncates the displayed total', () => {
+        expect(component.getMontantAffiche(665.56)).toBe(665);
+        expect(component.getMontantAffiche(null)).toBe(0);
+    });
+
+    it('searchByInputText filters the loaded list by client designation', () => {
+        component.listLivraisonFixe = [
+            { ...initObjectLivraison(), repertoireDesignation: 'Client Alpha', mantantBL: 665.56 } as Livraison,
+            { ...initObjectLivraison(), repertoireDesignation: 'Client Beta', mantantBL: 100 } as Livraison
+        ];
+
+        component.livraisonInputSearch = 'alpha';
+        component.searchByInputText();
+
+        expect(component.listLivraison.map((livraison) => livraison.repertoireDesignation)).toEqual(['Client Alpha']);
+    });
+
+    it('searchByInputText matches 665, 665,00 and 665.00 against the truncated total', () => {
+        component.listLivraisonFixe = [
+            { ...initObjectLivraison(), repertoireDesignation: 'Client Alpha', mantantBL: 665.56 } as Livraison,
+            { ...initObjectLivraison(), repertoireDesignation: 'Client Beta', mantantBL: 100 } as Livraison
+        ];
+
+        for (const term of ['665', '665,00', '665.00']) {
+            component.livraisonInputSearch = term;
+            component.searchByInputText();
+            expect(component.listLivraison.length).withContext(term).toBe(1);
+            expect(component.listLivraison[0].mantantBL).withContext(term).toBe(665.56);
+        }
+    });
+
+    it('searchByInputText restores the full list when the term is cleared', () => {
+        component.listLivraisonFixe = [
+            { ...initObjectLivraison(), repertoireDesignation: 'Client Alpha', mantantBL: 665.56 } as Livraison,
+            { ...initObjectLivraison(), repertoireDesignation: 'Client Beta', mantantBL: 100 } as Livraison
+        ];
+        component.livraisonInputSearch = '665';
+        component.searchByInputText();
+
+        component.livraisonInputSearch = '';
+        component.searchByInputText();
+
+        expect(component.listLivraison).toBe(component.listLivraisonFixe);
+    });
 });

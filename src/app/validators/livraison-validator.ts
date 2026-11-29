@@ -1,5 +1,6 @@
 import { DetLivraison } from '@/models/det-livraison';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { truncateMontant } from '@/shared/classes/generic-methods';
 
 export function LivraisonValidator(conf: { getListDetLivraison: () => DetLivraison[] }): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -100,19 +101,26 @@ export function LivraisonValidator(conf: { getListDetLivraison: () => DetLivrais
             }
         });
 
+        // The BL total is stored truncated, but old rows keep exact decimals; accept either form.
         if (listDetIsExist) {
-            if (Number(totalMntReglement) !== Number(sumDetLivraison)) {
+            const expected = truncateMontant(sumDetLivraison);
+            if (!approxEquals(totalMntReglement, expected) && !approxEquals(totalMntReglement, sumDetLivraison)) {
                 addError('totalMntReglementNotEqualMantantBL');
             }
         } else {
-            // Validate total matches BL amount
-            if (Number(totalMntReglement) !== Number(mantantBL)) {
+            const expected = truncateMontant(mantantBL);
+            if (!approxEquals(totalMntReglement, expected) && !approxEquals(totalMntReglement, mantantBL)) {
                 addError('totalMntReglementNotEqualMantantBL');
             }
         }
 
         return Object.keys(errors).length ? errors : null;
     };
+}
+
+/** 0.005 float tolerance, tight enough to reject amounts in the same integer bucket. */
+function approxEquals(a: number | null | undefined, b: number | null | undefined): boolean {
+    return Math.abs(Number(a) - Number(b)) < 0.005;
 }
 
 function validateAmount(suffix: string, amount: number, hasMantantBL: boolean, addError: (key: string) => void): void {

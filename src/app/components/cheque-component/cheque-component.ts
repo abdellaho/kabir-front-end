@@ -102,7 +102,7 @@ export class ChequeComponent {
             numero: [''],
             dateCheque: [new Date(), [Validators.required]],
             fournisseurId: [BigInt(0), [Validators.required, Validators.min(1)]],
-            montant: [0],
+            montant: [null],
             etatcheque: [false]
         });
     }
@@ -179,7 +179,7 @@ export class ChequeComponent {
                             numero: this.cheque.numero,
                             dateCheque: new Date(this.cheque.dateCheque),
                             fournisseurId: this.cheque.fournisseurId,
-                            montant: this.cheque.montant,
+                            montant: this.cheque.montant === 0 ? null : this.cheque.montant,
                             etatcheque: this.cheque.etatcheque
                         });
                         this.formGroup.updateValueAndValidity();
@@ -261,7 +261,7 @@ export class ChequeComponent {
     mapFormGroupToObject(formGroup: FormGroup, cheque: Cheque): Cheque {
         cheque.dateCheque = mapToDateTimeBackEnd(formGroup.get('dateCheque')?.value);
         cheque.fournisseurId = formGroup.get('fournisseurId')?.value;
-        cheque.montant = formGroup.get('montant')?.value;
+        cheque.montant = formGroup.get('montant')?.value || 0;
         cheque.etatcheque = formGroup.get('etatcheque')?.value;
         cheque.numero = formGroup.get('numero')?.value;
 

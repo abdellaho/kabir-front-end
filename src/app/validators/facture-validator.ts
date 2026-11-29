@@ -1,6 +1,7 @@
 import { DetFacture } from '@/models/det-facture';
 import { TypeReglement } from '@/shared/enums/type-reglement';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { truncateMontant } from '@/shared/classes/generic-methods';
 
 export function FactureValidator(conf: { getListDetFacture: () => DetFacture[] }): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -40,7 +41,7 @@ export function FactureValidator(conf: { getListDetFacture: () => DetFacture[] }
             { mnt: 'mntReglement4', date: 'dateReglement4', numCheque: 'numCheque4', typeReglment: 'typeReglment4', suffix: '4' }
         ];
 
-        const mantantBL: number = getValue('mantantBL');
+        const mantantBF: number = getValue('mantantBF');
         const dateBF = getValue('dateBF');
         //const hasMantantBL = mantantBL > 0;
         let totalMntReglement: number = 0;
@@ -115,19 +116,26 @@ export function FactureValidator(conf: { getListDetFacture: () => DetFacture[] }
             addError('repertoireIceRequiredForEspece');
         }
 
+        // The BF total is stored truncated, but old rows keep exact decimals; accept either form.
         if (listDetIsExist) {
-            if (Number(totalMntReglement) !== Number(sumDetFacture)) {
+            const expected = truncateMontant(sumDetFacture);
+            if (!approxEquals(totalMntReglement, expected) && !approxEquals(totalMntReglement, sumDetFacture)) {
                 addError('totalMntReglementNotEqualMantantBL');
             }
         } else {
-            // Validate total matches BL amount
-            if (Number(totalMntReglement) !== Number(mantantBL)) {
+            const expected = truncateMontant(mantantBF);
+            if (!approxEquals(totalMntReglement, expected) && !approxEquals(totalMntReglement, mantantBF)) {
                 addError('totalMntReglementNotEqualMantantBL');
             }
         }
 
         return Object.keys(errors).length ? errors : null;
     };
+}
+
+/** 0.005 float tolerance, tight enough to reject amounts in the same integer bucket. */
+function approxEquals(a: number | null | undefined, b: number | null | undefined): boolean {
+    return Math.abs(Number(a) - Number(b)) < 0.005;
 }
 
 /*function validateAmount(suffix: string, amount: number, hasMantantBL: boolean, addError: (key: string) => void): void {

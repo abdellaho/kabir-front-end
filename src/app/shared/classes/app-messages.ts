@@ -667,7 +667,8 @@ export const APP_MESSAGES = {
                 mntReglement4MustBeAtLeastEqualZero: 'Mnt Réglement 4 doit être supérieur ou égal à 0',
                 listDetLivraisonRequired: 'Liste des produits est obligatoire',
                 prixVenteMustBeAtLeastEqualPrixVenteMin: 'Prix Vente doit être supérieur ou égal au Prix Vente Min',
-                remiseLivraisonMustBeAtMostEqualRemiseMax: 'Remise Livraison doit être inférieur ou égal au Remise Max',
+                remiseLivraisonMustBeAtMostEqualRemiseMax: 'La remise ne doit pas dépasser',
+                remiseMustBeAtMost100: 'La remise ne doit pas dépasser 100 %',
                 qteLivrerMustBeDifferentFromZero: 'Qte Livrer doit être différente de zéro',
                 numChequeRequired: 'Num Cheque est obligatoire',
                 numCheque2Required: 'Num Cheque 2 est obligatoire',
@@ -690,10 +691,22 @@ export const APP_MESSAGES = {
             detailBonSortie: {
                 messageDeleteAreYouSure: 'Êtes-vous sûr de vouloir supprimer ce détail de bon sortie ?'
             },
+            imprimer: {
+                label: 'Consulter',
+                dateDebut: 'Date Début',
+                dateFin: 'Date Fin',
+                commercial: 'Commercial',
+                produit: 'Produit',
+                resumeProduit: 'Résumé par produit',
+                allProduits: 'Tous les produits',
+                consulter: 'Consulter',
+                fermer: 'Fermer'
+            },
             stock: {
                 designation: 'Designation',
                 qteStock: 'Qte Stock',
-                pvttc: 'P.Vente TTC'
+                qteStockImport: 'Qte Stock Import',
+                pvttc: 'P.PH'
             }
         },
         facture: {
@@ -818,12 +831,13 @@ export const APP_MESSAGES = {
                 mntReglement4MustBeAtLeastEqualZero: 'Mnt Réglement 4 doit être supérieur ou égal à 0',
                 listDetLivraisonRequired: 'Liste des produits est obligatoire',
                 prixVenteMustBeAtLeastEqualPrixVenteMin: 'Prix Vente doit être supérieur ou égal au Prix Vente Min',
-                remiseLivraisonMustBeAtMostEqualRemiseMax: 'Remise Livraison doit être inférieur ou égal au Remise Max',
+                remiseLivraisonMustBeAtMostEqualRemiseMax: 'La remise ne doit pas dépasser',
                 numChequeRequired: 'Num Cheque est obligatoire',
                 numCheque2Required: 'Num Cheque 2 est obligatoire',
                 numCheque3Required: 'Num Cheque 3 est obligatoire',
                 numCheque4Required: 'Num Cheque 4 est obligatoire',
-                remiseFactureMustBeAtMostEqualRemiseMax: 'Remise Facture doit être inférieur ou égal au Remise Max',
+                remiseFactureMustBeAtMostEqualRemiseMax: 'La remise ne doit pas dépasser',
+                remiseMustBeAtMost100: 'La remise ne doit pas dépasser 100 %',
                 qteFacturerMustBeDifferentFromZero: 'Qte Facturer doit être différent de 0'
             }
         },

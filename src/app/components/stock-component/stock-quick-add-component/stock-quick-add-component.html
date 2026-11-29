@@ -1,0 +1,80 @@
+<div [formGroup]="formGroup" class="p-fluid">
+    <div class="card flex flex-col gap-4">
+        <div class="flex flex-col grow basis-0">
+            <p-floatlabel variant="on" class="w-full">
+                <p-select formControlName="fournisseurId" inputId="fournisseurId" [options]="listFournisseur" [filter]="true"
+                    filterBy="designation" appendTo="body" optionLabel="designation" optionValue="id" class="w-full" />
+                <label for="fournisseurId">{{ msg.components.stock.fournisseurId }}</label>
+            </p-floatlabel>
+            @if (submitted && formGroup.get('fournisseurId')?.invalid) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.messages.required }}</p-message>
+            }
+        </div>
+
+        <div class="flex flex-col grow basis-0">
+            <p-floatlabel variant="on" class="w-full">
+                <input pInputText id="designation" formControlName="designation" class="w-full" [maxlength]="50" />
+                <label for="designation">{{ msg.components.stock.designation }}</label>
+            </p-floatlabel>
+            @if (submitted && formGroup.get('designation')?.invalid) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.messages.required }}</p-message>
+            }
+        </div>
+
+        <div class="flex flex-col grow basis-0">
+            <p-floatlabel variant="on" class="w-full">
+                <p-select formControlName="typeProduit" inputId="typeProduit" [options]="typeProduits" appendTo="body"
+                    optionLabel="label" optionValue="value" class="w-full" />
+                <label for="typeProduit">{{ msg.components.stock.typeProduit }}</label>
+            </p-floatlabel>
+            @if (submitted && formGroup.get('typeProduit')?.invalid) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.messages.required }}</p-message>
+            }
+        </div>
+
+        <div class="flex flex-col grow basis-0">
+            <p-floatlabel variant="on" class="w-full">
+                <p-inputNumber formControlName="pattc" inputId="pattc" class="w-full" [maxFractionDigits]="2" [minFractionDigits]="2" />
+                <label for="pattc">{{ msg.components.stock.pattc }}</label>
+            </p-floatlabel>
+            @if (formGroup.get('pattc')?.hasError('negative')) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.messages.numberMustBeEqualZeroOrPositive }}</p-message>
+            }
+        </div>
+
+        <div class="flex flex-col grow basis-0">
+            <p-floatlabel variant="on" class="w-full">
+                <p-inputNumber formControlName="pvttc" inputId="pvttc" class="w-full" [maxFractionDigits]="2" [minFractionDigits]="2" (onBlur)="calculerRemiseMax1()" />
+                <label for="pvttc">{{ msg.components.stock.pvttc }}</label>
+            </p-floatlabel>
+            @if (formGroup.get('pvttc')?.hasError('negative')) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.messages.numberMustBeEqualZeroOrPositive }}</p-message>
+            }
+            @if (formGroup.errors?.['pvttcMustBeGreatThanPattc']) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.components.stock.errors.pvttcMustBeGreatThanPattc }}</p-message>
+            }
+        </div>
+
+        <div class="flex flex-col grow basis-0">
+            <p-floatlabel variant="on" class="w-full">
+                <p-inputNumber formControlName="prixVentMin1" inputId="prixVentMin1" class="w-full" [maxFractionDigits]="2" [minFractionDigits]="2" (onBlur)="calculerRemiseMax1()" />
+                <label for="prixVentMin1">{{ msg.components.stock.prixVentMin1 }}</label>
+            </p-floatlabel>
+            @if (formGroup.get('prixVentMin1')?.hasError('negative')) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.messages.numberMustBeEqualZeroOrPositive }}</p-message>
+            }
+            @if (formGroup.errors?.['prixVentMin1MustBeGreaterThanPATTC']) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.components.stock.errors.prixVentMin1MustBeGreaterThanPATTC }}</p-message>
+            }
+            @if (formGroup.errors?.['prixVentMin1MustBeLessThanPvttc']) {
+                <p-message severity="error" variant="simple" size="small">{{ msg.components.stock.errors.prixVentMin1MustBeLessThanPvttc }}</p-message>
+            }
+        </div>
+
+    </div>
+
+    <div class="flex justify-center gap-2 mt-4">
+        <button pButton pRipple [label]="msg.buttons.fermer" icon="pi pi-times" class="p-button-outlined p-button-danger" (click)="close()"></button>
+        <button pButton pRipple [label]="msg.buttons.valider" icon="pi pi-check" class="p-button-success" (click)="save()" [disabled]="formGroup.invalid"></button>
+    </div>
+</div>

@@ -27,7 +27,7 @@ import { initObjectStock, Stock } from '@/models/stock';
 import { StockService } from '@/services/stock/stock-service';
 import { PersonnelService } from '@/services/personnel/personnel-service';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
-import { areInTheSameDay, arrayToMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate } from '@/shared/classes/generic-methods';
+import { areInTheSameDay, arrayToMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate, truncateMontant } from '@/shared/classes/generic-methods';
 import { catchError, finalize, firstValueFrom, of } from 'rxjs';
 import { RepertoireService } from '@/services/repertoire/repertoire-service';
 import { Repertoire } from '@/models/repertoire';
@@ -82,6 +82,8 @@ export class LivraisonViewComponent implements OnInit {
 
     factureData: FactureData | null = null;
     listLivraison: Livraison[] = [];
+    listLivraisonFixe: Livraison[] = [];
+    livraisonInputSearch: string = '';
     livraison: Livraison = initObjectLivraison();
     listRepertoire: Repertoire[] = [];
     listPersonnel: Personnel[] = [];
@@ -152,6 +154,7 @@ export class LivraisonViewComponent implements OnInit {
         this.repertoireIdSearch = null;
         this.personnelIdSearch = null;
         this.numChequeSearch = '';
+        this.livraisonInputSearch = '';
     }
 
     initSearchLivraison() {
@@ -187,10 +190,32 @@ export class LivraisonViewComponent implements OnInit {
         ).subscribe({
             next: (livraisons) => {
                 this.listLivraison = livraisons;
+                this.listLivraisonFixe = livraisons;
+                if (this.livraisonInputSearch && this.livraisonInputSearch.trim() !== '') {
+                    this.searchByInputText();
+                }
             },
             error: (error) => {
                 this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageErrorProduite });
             }
+        });
+    }
+
+    getMontantAffiche(value: number | null | undefined): number {
+        return truncateMontant(value);
+    }
+
+    searchByInputText(): void {
+        const term = (this.livraisonInputSearch ?? '').trim().toLowerCase().replace(',', '.');
+        if (!term) {
+            this.listLivraison = this.listLivraisonFixe;
+            return;
+        }
+
+        this.listLivraison = this.listLivraisonFixe.filter((livraison: Livraison) => {
+            const client = (livraison.repertoireDesignation ?? '').toLowerCase();
+            const total = truncateMontant(livraison.mantantBL);
+            return client.includes(term) || total.toFixed(2).includes(term) || String(total).includes(term);
         });
     }
 
@@ -433,6 +458,8 @@ export class LivraisonViewComponent implements OnInit {
 
                     this.checkIfListIsNull();
                     this.listLivraison = this.updateList(initObjectLivraison(), this.listLivraison, OperationType.DELETE, id);
+                    this.listLivraisonFixe = this.updateList(initObjectLivraison(), this.listLivraisonFixe, OperationType.DELETE, id);
+                    this.searchByInputText();
                     this.livraison = initObjectLivraison();
                 },
                 error: (err) => {

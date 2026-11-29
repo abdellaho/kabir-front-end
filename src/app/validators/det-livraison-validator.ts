@@ -2,9 +2,10 @@ import { Stock } from '@/models/stock';
 import { getPrixVenteMin, getRemiseMax } from '@/shared/classes/generic-methods';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-export function DetLivraisonValidator(config: { getStock: () => Stock }): ValidatorFn {
+export function DetLivraisonValidator(config: { getStock: () => Stock; getIsAdmin?: () => boolean }): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
         const stock = config.getStock();
+        const isAdmin = config.getIsAdmin?.() ?? false;
         let errors: any = {};
         let hasError = false;
 
@@ -22,7 +23,7 @@ export function DetLivraisonValidator(config: { getStock: () => Stock }): Valida
 
         // Legacy parity (LivraisonActionBeans.controleRemise): the price rule only
         // runs when the user actually changed the price away from the stock's pvttc.
-        if(prixVente?.value !== stock.pvttc && prixVente?.value < prixVenteMin) {
+        if(!isAdmin && prixVente?.value !== stock.pvttc && prixVente?.value < prixVenteMin) {
             addError("prixVenteMustBeAtLeastEqualPrixVenteMin");
         }
 
@@ -30,7 +31,7 @@ export function DetLivraisonValidator(config: { getStock: () => Stock }): Valida
             addError("qteLivrerMustBeDifferentFromZero");
         }
 
-        if(remiseLivraison?.value !== 100 && remiseLivraison?.value > remiseMax) {
+        if(!isAdmin && remiseLivraison?.value !== 100 && remiseLivraison?.value > remiseMax) {
             addError("remiseLivraisonMustBeAtMostEqualRemiseMax");
         }
 

@@ -12,7 +12,7 @@ import { Stock } from '@/models/stock';
 import { FactureService } from '@/services/facture/facture-service';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
 import { FactureData, initFactureData } from '@/shared/classes/facture-data';
-import { mapToDateTimeBackEnd } from '@/shared/classes/generic-methods';
+import { ajusterMontantsFacture, mapToDateTimeBackEnd, truncateMontant } from '@/shared/classes/generic-methods';
 
 export interface FactureLists {
     listPersonnel: Personnel[];
@@ -49,6 +49,8 @@ export class LivraisonFactureService {
             const facture: Facture = this.livraisonToFacture(livraison, initObjectFacture());
 
             await this.generateNumFacture(facture);
+            // Copied payments must be re-split to the truncated total.
+            ajusterMontantsFacture(facture, facture.mantantBF);
 
             if (listDetLivraison.length === 1 && livraison.facturer100) {
                 facture.facturer100 = true;
@@ -134,7 +136,7 @@ export class LivraisonFactureService {
         facture.numCheque2 = livraison.numCheque2;
         facture.numCheque3 = livraison.numCheque3;
         facture.numCheque4 = livraison.numCheque4;
-        facture.mantantBF = livraison.mantantBL;
+        facture.mantantBF = truncateMontant(livraison.mantantBL);
         facture.livraisonId = livraison.id;
 
         return facture;
