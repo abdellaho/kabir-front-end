@@ -1,10 +1,11 @@
 // http-error.interceptor.ts
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, tap, throwError } from 'rxjs';
+import { catchError, finalize, tap, throwError } from 'rxjs';
 import { Erreur } from '@/shared/classes/erreur';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
 import { StateService } from '@/state/state-service';
+import { LoadingService } from '@/shared/services/loading-service';
 
 interface BackendError {
     timestamp?: string;
@@ -16,6 +17,7 @@ interface BackendError {
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
     const stateService = inject(StateService);
+    const loadingService = inject(LoadingService);
 
     return next(req).pipe(
         tap(() => {
@@ -57,7 +59,9 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
             }
 
             return throwError(() => appError);
-        })
+        }),
+        // Never leave the global progress bar spinning after a failed request.
+        finalize(() => loadingService.hide())
     );
 };
 

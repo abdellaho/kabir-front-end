@@ -10,7 +10,7 @@ import { MessageService } from 'primeng/api';
 import { LoadingService } from '@/shared/services/loading-service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { initObjectStock, Stock } from '@/models/stock';
-import { ajusterMontants, clampRemise, getRemiseMax, hasPermission, mapNumChequeFields, mapToDateTimeBackEnd, truncateMontant } from '@/shared/classes/generic-methods';
+import { ajusterMontants, calculerBeneficeLigne, estRemiseHorsPlage, getPrixVenteMin, getRemiseMax, hasPermission, mapNumChequeFields, mapToDateTimeBackEnd, parseRemiseTexte, truncateMontant } from '@/shared/classes/generic-methods';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
 import { LivraisonRequest } from '@/shared/classes/livraison-request';
 import { OperationType } from '@/shared/enums/operation-type';
@@ -24,6 +24,7 @@ import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { filteredTypeReglement } from '@/shared/enums/type-reglement';
+import { TypeProduit } from '@/shared/enums/type-produit';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TableModule } from 'primeng/table';
@@ -114,9 +115,6 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
     formGroupStock!: FormGroup;
     typeReglements: { label: string; value: number }[] = filteredTypeReglement;
     detailDialogIsNewLine = false;
-    private detailExclusionSubscriptions: Subscription[] = [];
-    private detailExclusionLock: 'prixVente' | 'remise' | null = null;
-    private suspendDetailExclusion = false;
 
     constructor(
         private livraisonService: LivraisonService,
@@ -244,10 +242,6 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
     }
 
     initFormGroupStock() {
-        this.detailExclusionSubscriptions.forEach((subscription) => subscription.unsubscribe());
-        this.detailExclusionSubscriptions = [];
-        this.detailExclusionLock = null;
-
         this.formGroupStock = this.formBuilder.group(
             {
                 designation: [{ value: this.stockSelected.designation, disabled: true }],
@@ -260,39 +254,14 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
             },
             { validators: DetLivraisonValidator({ getStock: () => this.stockSelected, getIsAdmin: () => this.role.isAdmin }) }
         );
-
-        // New detail lines: for non-admins, prixVente and remise are mutually exclusive and reversible.
-        if (!this.role.isAdmin && this.detailDialogIsNewLine) {
-            const prixVente = this.formGroupStock.get('prixVente')!;
-            const remiseLivraison = this.formGroupStock.get('remiseLivraison')!;
-
-            this.detailExclusionSubscriptions.push(
-                prixVente.valueChanges.subscribe((value) => {
-                    if (this.suspendDetailExclusion) return;
-                    if (value !== this.stockSelected.pvttc) {
-                        this.detailExclusionLock = 'prixVente';
-                        remiseLivraison.disable({ emitEvent: false });
-                    } else if (this.detailExclusionLock === 'prixVente') {
-                        this.detailExclusionLock = null;
-                        remiseLivraison.enable({ emitEvent: false });
-                    }
-                }),
-                remiseLivraison.valueChanges.subscribe((value) => {
-                    if (this.suspendDetailExclusion) return;
-                    if (Number(value ?? 0) > 0) {
-                        this.detailExclusionLock = 'remise';
-                        prixVente.disable({ emitEvent: false });
-                    } else if (this.detailExclusionLock === 'remise') {
-                        this.detailExclusionLock = null;
-                        prixVente.enable({ emitEvent: false });
-                    }
-                })
-            );
-        }
     }
 
     getRemiseMaxDisplay(): number {
         return Math.floor(getRemiseMax(this.stockSelected) * 100) / 100;
+    }
+
+    getPrixVenteMinDisplay(): number {
+        return Math.floor(getPrixVenteMin(this.stockSelected) * 100) / 100;
     }
 
     initFormGroup() {
@@ -485,20 +454,15 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 this.detailDialogIsNewLine = false;
                 this.initFormGroupStock();
 
-                this.suspendDetailExclusion = true;
-                try {
-                    this.formGroupStock.patchValue({
-                        designation: this.stockSelected.designation,
-                        qteStock: this.stockSelected.qteStockImport,
-                        //prixVenteMin: this.stockSelected.prixVentMin2 || 0,
-                        prixVente: this.detLivraisonSelected.prixVente,
-                        qteLivrer: this.detLivraisonSelected.qteLivrer,
-                        remiseLivraison: this.detLivraisonSelected.remiseLivraison,
-                        montantProduit: this.detLivraisonSelected.montantProduit
-                    });
-                } finally {
-                    this.suspendDetailExclusion = false;
-                }
+                this.formGroupStock.patchValue({
+                    designation: this.stockSelected.designation,
+                    qteStock: this.stockSelected.qteStockImport,
+                    //prixVenteMin: this.stockSelected.prixVentMin2 || 0,
+                    prixVente: this.detLivraisonSelected.prixVente,
+                    qteLivrer: this.detLivraisonSelected.qteLivrer,
+                    remiseLivraison: this.detLivraisonSelected.remiseLivraison,
+                    montantProduit: this.detLivraisonSelected.montantProduit
+                });
 
                 this.formGroupStock.get('designation')?.disable();
                 this.formGroupStock.get('qteStock')?.disable();
@@ -506,7 +470,6 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
                 this.formGroupStock.get('montantProduit')?.disable();
                 if (!this.role.isAdmin && this.livraison.id) {
                     this.formGroupStock.get('qteLivrer')?.disable();
-                    this.formGroupStock.get('prixVente')?.disable();
                 }
 
                 this.openCloseDialogStock(true);
@@ -518,22 +481,24 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         }
     }
 
-    limiterRemiseLivraison(event: { value: number | null }): void {
-        const remise = clampRemise(event.value);
-        if (remise !== null && remise !== event.value) {
-            this.formGroupStock.patchValue({ remiseLivraison: remise });
+    limiterRemiseLivraison(event: { value: number | null; originalEvent?: Event; formattedValue?: string | null }): void {
+        if (event.value == null) {
+            this.formGroupStock.patchValue({ remiseLivraison: null });
+            return;
+        }
+        if (estRemiseHorsPlage(event.value)) {
+            const input = event.originalEvent?.target as HTMLInputElement | null;
+            if (input) {
+                input.value = event.formattedValue ?? '';
+            }
+            this.formGroupStock.patchValue({ remiseLivraison: parseRemiseTexte(event.formattedValue) });
         }
     }
 
     onChangeMontantProduit() {
         let montant: number = this.formGroupStock.get('prixVente')?.value * (this.formGroupStock.get('qteLivrer')?.value || 0);
         let remise: number = montant * (this.formGroupStock.get('remiseLivraison')?.value || 0) * 0.01;
-        this.suspendDetailExclusion = true;
-        try {
-            this.formGroupStock.patchValue({ montantProduit: montant - remise });
-        } finally {
-            this.suspendDetailExclusion = false;
-        }
+        this.formGroupStock.patchValue({ montantProduit: montant - remise });
     }
 
     validerStock() {
@@ -564,19 +529,14 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
             if (operation === 1) {
                 this.detailDialogIsNewLine = false;
                 this.initFormGroupStock();
-                this.suspendDetailExclusion = true;
-                try {
-                    this.formGroupStock.patchValue({
-                        designation: this.detLivraisonSelected.stock?.designation,
-                        //prixVenteMin: this.detLivraisonSelected.stock?.prixVentMin2 || 0,
-                        qteStock: this.detLivraisonSelected.stock?.qteStockImport,
-                        qteLivrer: this.detLivraisonSelected.qteLivrer,
-                        prixVente: this.detLivraisonSelected.prixVente,
-                        remiseLivraison: this.detLivraisonSelected.remiseLivraison
-                    });
-                } finally {
-                    this.suspendDetailExclusion = false;
-                }
+                this.formGroupStock.patchValue({
+                    designation: this.detLivraisonSelected.stock?.designation,
+                    //prixVenteMin: this.detLivraisonSelected.stock?.prixVentMin2 || 0,
+                    qteStock: this.detLivraisonSelected.stock?.qteStockImport,
+                    qteLivrer: this.detLivraisonSelected.qteLivrer,
+                    prixVente: this.detLivraisonSelected.prixVente,
+                    remiseLivraison: this.detLivraisonSelected.remiseLivraison
+                });
                 this.openCloseDialogStock(true);
             } else if (operation === 2) {
                 this.openCloseDialogDeleteStock(true);
@@ -652,13 +612,25 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
         return livraison;
     }
 
+    /**
+     * Benefit of the BL, per detail line:
+     * montantProduit - qteLivrer*pattc - qteLivrer*pattc*pct/100,
+     * where pct = pourcentageLiv for an internal stock and pourcentageLivExterne
+     * for an EXTERNE stock (typeProduit = 2). Rounded to 2 decimals and stored in
+     * mantantBLBenefice (printed as benificeDh in the Consulter reports).
+     */
     giveMeMntBlBenefice(livraison: Livraison, detLivraisons: DetLivraison[], etablissement: Etablissement) {
+        const pctInterne = Number(etablissement?.pourcentageLiv ?? 0);
+        const pctExterne = Number(etablissement?.pourcentageLivExterne ?? 0);
         let mntp: number = 0;
-        for (let detlivraison of detLivraisons) {
-            let charge = (detlivraison.stockPattc || 0 * 0) /*(etablissement && etablissement.pourcentageLiv ? etablissement.pourcentageLiv : 0)*/ / 100;
-            mntp += detlivraison.montantProduit - (detlivraison.qteLivrer || 0) * (detlivraison.stockPattc || 0 + charge);
+
+        for (const detlivraison of detLivraisons) {
+            const pct = Number(detlivraison.stock?.typeProduit) === TypeProduit.EXTERNE ? pctExterne : pctInterne;
+            const pattc = detlivraison.stock?.pattc ?? detlivraison.stockPattc;
+            mntp += calculerBeneficeLigne(detlivraison.montantProduit, detlivraison.qteLivrer, pattc, pct);
         }
-        livraison.mantantBLBenefice = mntp;
+
+        livraison.mantantBLBenefice = Math.round(mntp * 100) / 100;
     }
 
     giveMeMntReel(livraison: Livraison, detLivraisons: DetLivraison[]) {
@@ -803,8 +775,6 @@ export class LivraisonUpdateComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.subscription.unsubscribe();
-        this.detailExclusionSubscriptions.forEach((subscription) => subscription.unsubscribe());
-        this.detailExclusionSubscriptions = [];
     }
 
     showAddStock() {

@@ -17,7 +17,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listAchatSimple" dataKey="id"
+            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listAchatSimple" dataKey="id"
                 [rows]="20"
                 selectionMode="single" [(selection)]="selectedAchatSimple" dataKey="id"
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
@@ -272,6 +272,14 @@
                             <ng-template #loadingbody>
                                 <tr>
                                     <td colspan="8">Loading Produits data. Please wait.</td>
+                                </tr>
+                            </ng-template>
+
+                            <ng-template pTemplate="footer">
+                                <tr>
+                                    <td colspan="5" class="text-right font-bold">{{ msg.components.achatSimple.total }}</td>
+                                    <td class="font-bold">{{ totalMontantAchatSimple() | number:'1.2-2' }}</td>
+                                    <td></td>
                                 </tr>
                             </ng-template>
                         </p-table>

@@ -18,12 +18,14 @@ export function DetLivraisonValidator(config: { getStock: () => Stock; getIsAdmi
         let remiseLivraison = control.get('remiseLivraison');
         let qteLivrer = control.get('qteLivrer');
         
-        let prixVenteMin: number = getPrixVenteMin(stock);
-        let remiseMax: number = getRemiseMax(stock);
+        const prixVenteMin: number = getPrixVenteMin(stock);
+        const remiseMax: number = getRemiseMax(stock);
 
-        // Legacy parity (LivraisonActionBeans.controleRemise): the price rule only
-        // runs when the user actually changed the price away from the stock's pvttc.
-        if(!isAdmin && prixVente?.value !== stock.pvttc && prixVente?.value < prixVenteMin) {
+        // Effective price: the remise is applied to the unit price. Clamp it to 0..100
+        // here so the rule stays meaningful even if the input guard is bypassed.
+        const remise = Math.min(100, Math.max(0, Number(remiseLivraison?.value ?? 0)));
+        const prixEffectif = Number(prixVente?.value ?? 0) * (1 - remise / 100);
+        if (!isAdmin && Number(qteLivrer?.value) > 0 && prixEffectif + 0.005 < prixVenteMin) {
             addError("prixVenteMustBeAtLeastEqualPrixVenteMin");
         }
 

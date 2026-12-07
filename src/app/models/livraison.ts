@@ -36,6 +36,7 @@ export interface Livraison {
     mntReglement4: number;
     facturer: boolean;
     facturer100: boolean;
+    dateSuppression: Date | null;
     codeTransport: string;
     employeOperateurId: bigint | null;
     employeOperateurDesignation: string;
@@ -91,6 +92,7 @@ export function initObjectLivraison(): Livraison {
         mntReglement4: 0,
         facturer: false,
         facturer100: false,
+        dateSuppression: null,
         codeTransport: '',
         employeOperateurId: null,
         employeOperateurDesignation: '',

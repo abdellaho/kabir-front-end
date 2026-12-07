@@ -363,8 +363,11 @@
             </div>
             <!-- Fin Div Reglement 4 -->
         </div>
+    </div>
 
-        <div class="flex-auto basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/8 flex flex-col gap-2 px-4 mb-8">
+    <!-- Stock / Code transport / Remarque: own full-width row below the règlements -->
+    <div class="flex flex-wrap -mx-4">
+        <div class="basis-full px-4 mb-8">
             <div class="flex flex-col md:flex-row gap-2">
 
                 <!-- Stock select: full width on mobile, 1/6 on md+ -->
@@ -405,8 +408,8 @@
                         </p-floatlabel>
                     </div>
 
-                    <!-- remarqueClient: 6/12 -->
-                    <div class="w-full md:w-6/12 min-w-0">
+                    <!-- remarqueClient: 6/12 admin, 10/12 non-admin -->
+                    <div class="w-full min-w-0" [ngClass]="role.isAdmin ? 'md:w-6/12' : 'md:w-10/12'">
                         <p-floatlabel variant="on" class="w-full min-w-0 field-narrow">
                             <input pInputText id="remarqueClient" formControlName="remarqueClient" class="w-full" [title]="msg.components.livraison.remarqueClient" />
                             <label for="remarqueClient">{{ msg.components.livraison.remarqueClient }}</label>
@@ -449,10 +452,10 @@
 
     <div class="flex flex-wrap gap-3" style="margin-top: 1rem;">
         <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listDetLivraison" dataKey="id" style="width: 100% !important;"
-            [rows]="10" 
+            [rows]="20" 
             sortMode="multiple" [showGridlines]="true" [paginator]="true"
             [globalFilterFields]="['stockDesignation', 'stockPvttc', 'stock.qteStockImport', 'prixVente', 'qteLivrer', 'remiseLivraison', 'montantProduit']"
-            [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+            [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
             currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
             <ng-template #header>
@@ -582,7 +585,7 @@
                             <label for="prixVente">{{ msg.components.livraison.stock.prixVente }}</label>
                             
                             @if (formGroupStock.errors?.['prixVenteMustBeAtLeastEqualPrixVenteMin']) {
-                                <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.prixVenteMustBeAtLeastEqualPrixVenteMin }}</p-message>
+                                <p-message severity="error" variant="simple" size="small">{{ msg.components.livraison.errors.prixVenteMustBeAtLeastEqualPrixVenteMin }} {{ getPrixVenteMinDisplay() | number:'1.2-2' }}</p-message>
                             }
                         </p-floatlabel>
                     </div>

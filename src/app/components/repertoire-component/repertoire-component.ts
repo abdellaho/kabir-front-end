@@ -22,6 +22,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { Table, TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { catchError, firstValueFrom, of } from 'rxjs';
@@ -47,6 +48,7 @@ import { PermissionService } from '@/shared/services/permission-service';
         ToastModule,
         ToolbarModule,
         TableModule,
+        TooltipModule,
         IconFieldModule,
         InputIconModule,
         ButtonModule,
@@ -95,6 +97,8 @@ export class RepertoireComponent {
     dialogImprimer: boolean = false;
     dialogAnnulerArchiver: boolean = false;
     dialogAnnulerCorbeille: boolean = false;
+    dialogObservation: boolean = false;
+    observationSelectionnee: string = '';
     submitted: boolean = false;
     formGroup!: FormGroup;
     formGroupImprimer!: FormGroup;
@@ -390,6 +394,15 @@ export class RepertoireComponent {
 
     openCloseDialogImprimer(openClose: boolean): void {
         this.dialogImprimer = openClose;
+    }
+
+    afficherObservation(repertoire: Repertoire): void {
+        this.observationSelectionnee = repertoire.observation ?? '';
+        this.openCloseDialogObservation(true);
+    }
+
+    openCloseDialogObservation(openClose: boolean): void {
+        this.dialogObservation = openClose;
     }
 
     getNomVille(id: number) {

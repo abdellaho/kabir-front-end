@@ -30,7 +30,9 @@
 
                         <div class="my-2" style="margin-right: 1ch;">
                             <p-button severity="help" pRipple [label]="`${msg.buttons.stockSimple}`" icon="pi pi-print" (onClick)="imprimer(2)" class="mr-2" />
-                            <p-button pRipple [label]="`${msg.buttons.stockGenerale}`" icon="pi pi-print" (onClick)="imprimer(1)" class="p-button-blueRoyal mr-2" />
+                            @if(role.isAdmin) {
+                                <p-button pRipple [label]="`${msg.buttons.stockGenerale}`" icon="pi pi-print" (onClick)="imprimer(1)" class="p-button-blueRoyal mr-2" />
+                            }
                             <p-button pRipple [label]="`${msg.buttons.prixInitial}`" icon="pi pi-print" (onClick)="imprimer(8)" class="p-button-bleuCiel mr-2" />
                             <p-button pRipple [label]="`${msg.buttons.prixVentePlusRemise}`" icon="pi pi-print" (onClick)="imprimer(11)" class="p-button-rose mr-2" />
                         </div>
@@ -41,10 +43,10 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt class="p-datatable-md" [value]="listStock" dataKey="id" [rows]="20"
+            <p-table #dt class="p-datatable-md rows-34" [value]="listStock" dataKey="id" [rows]="20"
                 selectionMode="multiple" [(selection)]="listStockSelected"
                 [rowHover]="true" [showGridlines]="true" [paginator]="true"
-                [globalFilterFields]="['designation', 'qteStock', 'qteFacturer', 'qteStockImport', 'pattc', 'pvttc', 'prixCommercial', 'prixVentMin1', 'remiseMax1', 'benifice', 'fournisseurDesignation']"
+                [globalFilterFields]="['designation', 'qteStock', 'qteFacturer', 'qteStockImport', 'pattc', 'pvttc', 'prixCommercial', 'prixVentMin1', 'remiseMaxEffective', 'benifice', 'fournisseurDesignation']"
                 [rowsPerPageOptions]="[20, 30, 40, 50]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})">
 
@@ -107,10 +109,10 @@
                             </div>
                         </th>
 
-                        <th pSortableColumn="remiseMax1" style="width: 6%">
+                        <th pSortableColumn="remiseMaxEffective" style="width: 6%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.stock.remiseMax }}
-                                <p-sortIcon field="remiseMax1" />
+                                <p-sortIcon field="remiseMaxEffective" />
                             </div>
                         </th>
 
@@ -155,14 +157,8 @@
                             }
                         </td>
                         <td>
-                            @if(p.remiseMax4 > 0){
-                                {{ p.remiseMax4 | number: '1.2-2' }}
-                            } @else if(p.remiseMax3 > 0){
-                                {{ p.remiseMax3 | number: '1.2-2' }}
-                            } @else if(p.remiseMax2 > 0){
-                                {{ p.remiseMax2 | number: '1.2-2' }}
-                            } @else if(p.remiseMax1 > 0){
-                                {{ p.remiseMax1 | number: '1.2-2' }}
+                            @if(p.remiseMaxEffective > 0){
+                                {{ p.remiseMaxEffective | number: '1.2-2' }}
                             }
                         </td>
                         <td>{{ p.benifice | number: '1.2-2' }}</td>
@@ -245,7 +241,7 @@
                             </div>
                         </div>
 
-                        <!-- Row 2: pattc / pvttc / benifice -->
+                        <!-- Row 2: pattc / pvttc / (benifice + tva side by side) -->
                         <div class="flex flex-wrap gap-1">
                             <div class="flex flex-col grow basis-0 min-w-[200px]">
                                 <p-floatlabel class="w-full" variant="on">
@@ -272,10 +268,20 @@
                             </div>
 
                             <div class="flex flex-col grow basis-0 min-w-[200px]">
-                                <p-floatlabel class="w-full" variant="on">
-                                    <p-input-number formControlName="benifice" inputId="benifice" [maxFractionDigits]="2" [minFractionDigits]="2" class="w-full" />
-                                    <label for="benifice">{{ msg.components.stock.benifice }}</label>
-                                </p-floatlabel>
+                                <div class="flex flex-row gap-1">
+                                    <div class="flex flex-col basis-1/2 min-w-0">
+                                        <p-floatlabel class="w-full" variant="on">
+                                            <p-input-number formControlName="benifice" inputId="benifice" [maxFractionDigits]="2" [minFractionDigits]="2" class="w-full p-inputnumber-fluid" />
+                                            <label for="benifice">{{ msg.components.stock.benifice }}</label>
+                                        </p-floatlabel>
+                                    </div>
+                                    <div class="flex flex-col basis-1/2 min-w-0">
+                                        <p-floatlabel class="w-full" variant="on">
+                                            <p-input-number formControlName="tva" allowEmpty="false" inputId="tva" [min]="0" class="w-full p-inputnumber-fluid" />
+                                            <label for="tva">{{ msg.components.stock.tva }}</label>
+                                        </p-floatlabel>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -304,19 +310,7 @@
                             </div>
                         </div>
 
-                        <!-- Row 4: tva -->
-                        <div class="flex flex-wrap gap-1">
-                            <div class="flex flex-col grow basis-0 min-w-[200px]">
-                                <p-floatlabel class="w-full" variant="on">
-                                    <p-input-number formControlName="tva" allowEmpty="false" inputId="tva" [min]="0" class="w-full" />
-                                    <label for="tva">{{ msg.components.stock.tva }}</label>
-                                </p-floatlabel>
-                            </div>
-                            <div class="flex flex-col grow basis-0 min-w-[200px]"></div>
-                            <div class="flex flex-col grow basis-0 min-w-[200px]"></div>
-                        </div>
-
-                        <!-- Row 5: prixVentMin1 / qtePVMin1+qtePVMin5 / remiseMax1 -->
+                        <!-- Row 4: prixVentMin1 / qtePVMin1+qtePVMin5 / remiseMax1 -->
                         <div class="flex flex-wrap gap-1">
                             <div class="flex flex-col grow basis-0 min-w-[200px]">
                                 <p-floatlabel class="w-full" variant="on">

@@ -1,7 +1,7 @@
 import { Component, inject, Renderer2, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
-import { filter, Observable, of, Subscription, take } from 'rxjs';
+import { filter, map, Observable, of, startWith, Subscription, take } from 'rxjs';
 import { AppTopbar } from './app.topbar';
 import { AppSidebar } from './app.sidebar';
 import { AppFooter } from './app.footer';
@@ -14,7 +14,7 @@ import { AppState, StateService } from '@/state/state-service';
     standalone: true,
     imports: [CommonModule, AppTopbar, AppSidebar, RouterModule, AppFooter, GlobalProgressBarComponent],
     template: `
-        <ng-container *ngIf="connected$ | async; else content">
+        <ng-container *ngIf="!(isLoginPage$ | async); else content">
             <div class="layout-wrapper" [ngClass]="containerClass">
                 <app-topbar></app-topbar>
                 <app-sidebar></app-sidebar>
@@ -37,6 +37,14 @@ import { AppState, StateService } from '@/state/state-service';
 export class AppLayout {
     private readonly stateService = inject(StateService);
     readonly connected$ = (this.stateService.select('connected') as Observable<boolean>) || of(false);
+
+    /**
+     * The login route is the only route rendered outside the app shell. Keeping the
+     * shell on every other route prevents a transient auth/session error (e.g. a failed
+     * report request) from re-rendering the current page without the menu.
+     */
+    readonly isLoginPage$: Observable<boolean>;
+
     currentState: AppState | null = null;
 
     overlayMenuOpenSubscription: Subscription;
@@ -52,6 +60,12 @@ export class AppLayout {
         public renderer: Renderer2,
         public router: Router
     ) {
+        this.isLoginPage$ = this.router.events.pipe(
+            filter((event) => event instanceof NavigationEnd),
+            map(() => this.router.url.startsWith('/login')),
+            startWith(this.router.url.startsWith('/login'))
+        );
+
         this.currentState = this.stateService.getState();
 
         this.overlayMenuOpenSubscription = this.layoutService.overlayOpen$.subscribe(() => {

@@ -207,6 +207,17 @@ export function toLocalDate(date: Date): string {
     return date.toISOString().substring(0, 10);
 }
 
+/**
+ * Date-only value at UTC midnight, so the backend's LocalDate receives the same day
+ * regardless of the browser timezone (a local-midnight Date would shift in UTC+1).
+ */
+export function dateOnlyUtc(date: Date | null | undefined): Date | null {
+    if (!date) {
+        return null;
+    }
+    return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+}
+
 export function convertToDateOnly(date: Date): Date {
     const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return dateOnly;
@@ -443,6 +454,33 @@ export function truncateMontant(value: number | null | undefined): number {
     return Math.trunc(Number(value));
 }
 
+/** Etablissement percentages: null / non-finite -> 0, clamped to 0..100, 2 decimals. */
+export function normaliserPourcentage(value: number | null | undefined): number {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+        return 0;
+    }
+    const bornee = Math.min(100, Math.max(0, Number(value)));
+    return Math.round(bornee * 100) / 100;
+}
+
+/**
+ * Benefit of one delivery/invoice line:
+ * montantProduit - (qte * pattc) - (qte * pattc * pourcentage / 100).
+ * The caller chooses the percentage (pourcentageLiv or pourcentageLivExterne).
+ */
+export function calculerBeneficeLigne(
+    montantProduit: number | null | undefined,
+    qte: number | null | undefined,
+    pattc: number | null | undefined,
+    pourcentage: number | null | undefined
+): number {
+    const montant = Number.isFinite(Number(montantProduit)) ? Number(montantProduit) : 0;
+    const quantite = Number.isFinite(Number(qte)) ? Number(qte) : 0;
+    const cout = Number.isFinite(Number(pattc)) ? Number(pattc) : 0;
+    const pct = Number.isFinite(Number(pourcentage)) ? Number(pourcentage) : 0;
+    return montant - quantite * cout - (quantite * cout * pct) / 100;
+}
+
 /** Mirrors the main stock screen: no positive min price / pvttc means no remise allowance. */
 export function calculerRemiseMax1(pvttc: number | null | undefined, prixVentMin1: number | null | undefined): number {
     if (!pvttc || pvttc <= 0 || !prixVentMin1 || prixVentMin1 <= 0) {
@@ -451,12 +489,22 @@ export function calculerRemiseMax1(pvttc: number | null | undefined, prixVentMin
     return Math.max(0, (pvttc - prixVentMin1) / (pvttc * 0.01));
 }
 
-/** Keeps a typed remise inside 0..100; an absent or non-finite value stays null. */
-export function clampRemise(value: number | null | undefined): number | null {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+/** Parses a typed remise ("45,5" -> 45.5); an empty or non-finite value stays null. */
+export function parseRemiseTexte(text: string | null | undefined): number | null {
+    if (text === null || text === undefined) {
         return null;
     }
-    return Math.min(100, Math.max(0, Number(value)));
+    const trimmed = String(text).trim().replace(',', '.');
+    if (trimmed === '') {
+        return null;
+    }
+    const value = Number(trimmed);
+    return Number.isFinite(value) ? value : null;
+}
+
+/** True when a defined remise falls outside the allowed 0..100 range. */
+export function estRemiseHorsPlage(value: number | null | undefined): boolean {
+    return value !== null && value !== undefined && (Number(value) < 0 || Number(value) > 100);
 }
 
 export function mapNumChequeFields(formGroup: FormGroup, livraison: Livraison): Livraison {

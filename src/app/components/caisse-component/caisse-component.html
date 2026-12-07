@@ -14,7 +14,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm" [value]="listCaisse" dataKey="id" [rows]="10"
+            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCaisse" dataKey="id" [rows]="10"
                 selectionMode="single" [(selection)]="selectedCaisse"
                 [showGridlines]="true" [paginator]="true" [globalFilterFields]="['dateOperation', 'montant', 'type']"
                 [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"

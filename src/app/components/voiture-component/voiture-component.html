@@ -14,7 +14,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt [value]="listVoiture" dataKey="id" [rowHover]="true" [showGridlines]="true"
+            <p-table #dt class="rows-34" [value]="listVoiture" dataKey="id" [rowHover]="true" [showGridlines]="true"
                 selectionMode="single" [(selection)]="selectedVoiture"
                 [globalFilterFields]="['numVoiture', 'kmMax']">
 

@@ -31,6 +31,8 @@ export interface Stock {
     remiseMax2: number;
     remiseMax3: number;
     remiseMax4: number;
+    /** Displayed/sortable remise: the highest non-zero remiseMax tier (remiseMax4 -> remiseMax1). */
+    remiseMaxEffective: number;
     prixImport: number;
     commission: number;
     archiver: boolean;
@@ -81,6 +83,7 @@ export function initObjectStock(): Stock {
         remiseMax2: 0,
         remiseMax3: 0,
         remiseMax4: 0,
+        remiseMaxEffective: 0,
         prime1: 0,
         prime2: 0,
         prime3: 0,

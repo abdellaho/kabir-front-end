@@ -44,6 +44,7 @@ export const APP_MESSAGES = {
         achatEtranger: 'Achat Etranger',
         caisse: 'Caisse',
         comptabilite: 'Comptabilité',
+        statistiques: 'Statistiques',
         caisseGeneral: 'Caisse General',
         compteCourant: 'Compte Courant',
         compta: 'TVA',
@@ -279,6 +280,7 @@ export const APP_MESSAGES = {
             lienBackupDB: 'Lien Backup DB',
             cheminBD: 'Chemin BD',
             pourcentageLiv: 'Taux de risque %',
+            pourcentageLivExterne: 'Taux de risque externe %',
             tel1: 'Tel1',
             tel2: 'Tel2',
             tel3: 'Tel3'
@@ -298,13 +300,13 @@ export const APP_MESSAGES = {
         },
         personnel: {
             label: 'Personnel',
-            emailRequired: 'Email est obligatoire',
+            emailRequired: 'Login est obligatoire',
             motDePasseRequired: 'Mot de passe est obligatoire',
             designation: 'Designation',
             cin: 'CIN',
             login: 'Login',
-            email: 'Email',
-            password: 'Password',
+            email: 'Login',
+            password: 'Mot de passe',
             typePersonnel: 'Type Personnel',
             dateEntrer: 'Date Entrer',
             tel1: 'Tel1',
@@ -479,6 +481,7 @@ export const APP_MESSAGES = {
         },
         achatSimple: {
             label: 'Achat Simple',
+            total: 'Total',
             fournisseurId: 'Fournisseur',
             numBlExterne: 'Numéro BL Externe',
             montant: 'Montant',
@@ -507,6 +510,7 @@ export const APP_MESSAGES = {
         repertoire: {
             label: 'Repertoire',
             search: 'Rechercher',
+            clientIceTel: 'Client - Ice - Tel',
             typeRepertoire: 'Type',
             designation: 'Designation',
             adresse: 'Adresse',
@@ -536,6 +540,7 @@ export const APP_MESSAGES = {
         livraison: {
             label: 'Livraison',
             detailLivraison: 'Détail Livraison',
+            clientMontantPayeTotalPaye: 'Client - Mnt.Payé - Tot.Payé',
             codeBl: 'BL N°',
             sysDate: 'Date Sys',
             dateBl: 'Date BL',
@@ -666,14 +671,15 @@ export const APP_MESSAGES = {
                 mntReglement3MustBeAtLeastEqualZero: 'Mnt Réglement 3 doit être supérieur ou égal à 0',
                 mntReglement4MustBeAtLeastEqualZero: 'Mnt Réglement 4 doit être supérieur ou égal à 0',
                 listDetLivraisonRequired: 'Liste des produits est obligatoire',
-                prixVenteMustBeAtLeastEqualPrixVenteMin: 'Prix Vente doit être supérieur ou égal au Prix Vente Min',
+                prixVenteMustBeAtLeastEqualPrixVenteMin: 'Le prix effectif (après remise) doit être supérieur ou égal au Prix Vente Min',
                 remiseLivraisonMustBeAtMostEqualRemiseMax: 'La remise ne doit pas dépasser',
                 remiseMustBeAtMost100: 'La remise ne doit pas dépasser 100 %',
                 qteLivrerMustBeDifferentFromZero: 'Qte Livrer doit être différente de zéro',
                 numChequeRequired: 'Num Cheque est obligatoire',
                 numCheque2Required: 'Num Cheque 2 est obligatoire',
                 numCheque3Required: 'Num Cheque 3 est obligatoire',
-                numCheque4Required: 'Num Cheque 4 est obligatoire'
+                numCheque4Required: 'Num Cheque 4 est obligatoire',
+                livraisonFactureeCannotBeDeleted: 'Livraison facturée : suppression impossible'
             }
         },
         bonSortie: {
@@ -705,9 +711,29 @@ export const APP_MESSAGES = {
             stock: {
                 designation: 'Designation',
                 qteStock: 'Qte Stock',
-                qteStockImport: 'Qte Stock Import',
+                qteStockImport: 'Qte Stock',
                 pvttc: 'P.PH'
             }
+        },
+        statistique: {
+            label: 'Statistiques',
+            subtitle: 'Générez l’état des factures ou des livraisons au format PDF.',
+            period: 'Période',
+            type: 'Type d’état',
+            preview: 'Aperçu de l’état',
+            columns: 'Colonnes de l’état',
+            newTab: 'Le PDF s’ouvre dans un nouvel onglet.',
+            allDates: 'Toutes les dates',
+            factureColumns: ['Client', 'Date facture', 'N° facture', 'Montant'],
+            livraisonColumns: ['Client', 'Date BL', 'N° BL', 'Montant', 'Bénéfice', 'Commercial'],
+            dateDebut: 'Date Début',
+            dateFin: 'Date Fin',
+            livraison: 'Livraison',
+            facture: 'Facture',
+            client: 'Client',
+            allClients: 'Tous les clients',
+            consulter: 'Consulter',
+            vider: 'Vider'
         },
         facture: {
             label: 'Facture',
@@ -843,6 +869,7 @@ export const APP_MESSAGES = {
         },
         achatFacture: {
             label: 'Achat Facture',
+            total: 'Total',
             search: 'Rechercher',
             numeroFacExterne: 'Numéro Facture',
             dateAF: 'Date Facture',
@@ -855,6 +882,11 @@ export const APP_MESSAGES = {
             remiseFacture: 'Remise Facture',
             mntReglement: 'Mnt Réglement',
             mantantTotTTC: 'Montant TTC',
+            societe: 'Société',
+            numFacture: 'N° Facture',
+            codeAF: 'Code AF',
+            repertoire: 'Répertoire',
+            aucunResultat: 'Aucun résultat trouvé',
             mantantTotHTVA: 'Montant HT TVA',
             listDetAchatFacture: 'Liste des produits',
             mntManuelTva7: 'Mnt Manuelle Tva 7',
@@ -896,6 +928,7 @@ export const APP_MESSAGES = {
                 dateAFRequired: 'Date Achat Facture est obligatoire',
                 dateReglementRequired: 'Date Réglement est obligatoire',
                 dateReglementBeforeDateAF: 'Date Réglement doit être après ou égale à la date Achat Facture',
+                dateDebutAfterDateFin: 'La date début doit être avant ou égale à la date fin',
                 numChequeRequired: 'Num Cheque est obligatoire',
                 qteacheterMustBeDifferentThan0: 'Qte Acheté doit être différent de 0'
             },
@@ -955,6 +988,7 @@ export const APP_MESSAGES = {
         nonRegler: 'N.Régler',
         imprimer: 'Imprimer',
         consulter: 'Consulter',
+        consulterChequeFacture: 'Consulter',
         consulterClient: 'Consulter Client',
         consulterCommercial: 'Cons.Comm',
         consulterProduit: 'Cons.Pr',

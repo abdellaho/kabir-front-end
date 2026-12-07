@@ -18,7 +18,7 @@
         </ng-template>
       </p-toolbar>
 
-      <p-table #dt size="small" [value]="listVille" dataKey="id" [rows]="20" [rowHover]="true" [showGridlines]="true"
+      <p-table #dt size="small" class="rows-34" [value]="listVille" dataKey="id" [rows]="20" [rowHover]="true" [showGridlines]="true"
         selectionMode="single" [(selection)]="selectedVille"
         [paginator]="true" [globalFilterFields]="['nomVille']" [rowsPerPageOptions]="[10, 20, 30]"
         [showCurrentPageReport]="true" currentPageReportTemplate="({currentPage} sur {totalPages})">

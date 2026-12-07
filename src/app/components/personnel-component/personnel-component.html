@@ -29,7 +29,7 @@
         </ng-template>
       </p-toolbar>
 
-      <p-table #dt [value]="listPersonnel" dataKey="id" [rows]="10" [showGridlines]="true" [paginator]="true"
+      <p-table #dt class="rows-34" [value]="listPersonnel" dataKey="id" [rows]="10" [showGridlines]="true" [paginator]="true"
         selectionMode="single" [(selection)]="selectedPersonnel"
         [globalFilterFields]="['designation', 'cin', 'email', 'tel1', 'tel2']" [rowsPerPageOptions]="[10, 20, 30]"
         [showCurrentPageReport]="true" currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
@@ -207,7 +207,7 @@
 
             <div class="flex flex-col">
               <p-floatlabel variant="on">
-                <p-date-picker id="dateEntrer" formControlName="dateEntrer" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" />
+                <p-date-picker id="dateEntrer" formControlName="dateEntrer" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" class="w-full" inputStyleClass="w-full" />
                 <label for="dateEntrer">{{ msg.components.personnel.dateEntrer }}</label>
               </p-floatlabel>
             </div>

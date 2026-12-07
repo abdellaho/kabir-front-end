@@ -14,7 +14,11 @@
                     </div>
 
                     <div class="my-2">
-                        <button pButton pRipple [label]="msg.buttons.consulter" icon="pi pi-search" class="p-button-primary mr-2" (click)="viderImprimer(1)"></button>
+                        <button pButton pRipple [label]="msg.buttons.consulter" icon="pi pi-search" class="p-button-primary mr-2" (click)="viderConsulter()"></button>
+                    </div>
+
+                    <div class="my-2">
+                        <button pButton pRipple [label]="msg.buttons.imprimer" icon="pi pi-print" class="p-button-secondary mr-2" (click)="viderImprimer(1)"></button>
                     </div>
                 </ng-template>
 
@@ -22,7 +26,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listAchatFacture" dataKey="id"
+            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listAchatFacture" dataKey="id"
                 [rows]="20" rowGroupMode="rowspan" groupRowsBy="dateOperation" sortField="dateOperation"
                 selectionMode="single" [(selection)]="selectedAchatFacture" dataKey="id"
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
@@ -126,7 +130,7 @@
         </div>
 
         <p-dialog [(visible)]="dialogAjouter" [style]="{ width: '50%', maxWidth: '100%' }"
-            [breakpoints]="{ '960px': '90vw', '640px': '95vw' }"
+            [breakpoints]="{ '800px': '90vw', '600px': '95vw' }"
             [header]="`${msg.messages.miseAJour} ${msg.components.achatFacture.label}`" [modal]="true" class="p-fluid"
             [closable]="false">
             <!-- Form content must go inside ng-template -->
@@ -232,8 +236,7 @@
                                     [rows]="10"
                                     sortMode="multiple" [showGridlines]="true" [paginator]="true"
                                     [globalFilterFields]="['taux', 'mntHT', 'mntTVA', 'mntTTC']"
-                                    [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
-                                    currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
+                                    [rowHover]="true">
 
                                     <ng-template pTemplate="header">
                                     <tr>
@@ -277,7 +280,9 @@
                                             <td>
                                                 <p-inputNumber [(ngModel)]="p.taux" [ngModelOptions]="{ standalone: true }" [max]="100" [maxFractionDigits]="2" (onInput)="recalculerTvaRow(p)" />
                                             </td>
-                                            <td>{{ p.mntTVA | number:'1.2-2' }}</td>
+                                            <td>
+                                                <p-inputNumber [(ngModel)]="p.mntTVA" [ngModelOptions]="{ standalone: true }" [min]="0" [maxFractionDigits]="2" (onInput)="recalculerTvaDepuisMntTVARow(p)" />
+                                            </td>
                                             <td>{{ p.mntTTC | number:'1.2-2' }}</td>
                                             <td style="width: 5%; min-width: 7rem">
                                                 <div class="flex gap-2">
@@ -310,6 +315,15 @@
                                             <td colspan="8">Loading Achat Facture TVA data. Please wait.</td>
                                         </tr>
                                     </ng-template>
+
+                                    <ng-template pTemplate="footer">
+                                        <tr>
+                                            <td colspan="2" class="text-right font-bold">{{ msg.components.achatFacture.total }}</td>
+                                            <td class="font-bold">{{ totalTvaMntTVA() | number:'1.2-2' }}</td>
+                                            <td class="font-bold">{{ totalTvaMntTTC() | number:'1.2-2' }}</td>
+                                            <td></td>
+                                        </tr>
+                                    </ng-template>
                                 </p-table>
                             </div>
 
@@ -324,8 +338,7 @@
                             [rows]="10" 
                             sortMode="multiple" [showGridlines]="true" [paginator]="true"
                             [globalFilterFields]="['stockDesignation', 'qteacheter', 'unitegratuit', 'remiseAchat', 'prixAchatTtc', 'mantantTTC']"
-                            [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
-                            currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
+                            [rowHover]="true">
 
                             <ng-template #header>
                                 <tr>
@@ -349,20 +362,6 @@
                                             <p-sortIcon field="unitegratuit" />
                                         </div>
                                     </th>
-
-                                    <th pSortableColumn="remiseAchat" style="width: 8%">
-                                        <div class="flex items-center gap-2">
-                                            {{ msg.components.achatFacture.detAchatFacture.remiseAchat }}
-                                            <p-sortIcon field="remiseAchat" />
-                                        </div>
-                                    </th>
-                                    
-                                    <th pSortableColumn="prixAchatTtc" style="width: 8%">
-                                        <div class="flex items-center gap-2">
-                                            {{ msg.components.achatFacture.detAchatFacture.prixAchatTtcAbbreviation }}
-                                            <p-sortIcon field="prixAchatTtc" />
-                                        </div>
-                                    </th>
                                     
                                     <th pSortableColumn="mantantTTC" style="width: 8%">
                                         <div class="flex items-center gap-2">
@@ -380,8 +379,6 @@
                                     <td>{{ p.stockDesignation }}</td>
                                     <td>{{ p.qteAcheter }}</td>
                                     <td>{{ p.uniteGratuit }}</td>
-                                    <td>{{ p.remiseAchat | number:'1.2-2' }}</td>
-                                    <td>{{ p.prixAchatTtc | number:'1.2-2' }}</td>
                                     <td>{{ p.mantantTTC | number:'1.2-2' }}</td>
                                     <td style="width: 5%; min-width: 7rem">
                                         <div class="flex gap-2">
@@ -393,12 +390,20 @@
 
                             <ng-template #emptymessage>
                                 <tr>
-                                    <td colspan="8">No Produits found.</td>
+                                    <td colspan="5">No Produits found.</td>
                                 </tr>
                             </ng-template>
                             <ng-template #loadingbody>
                                 <tr>
-                                    <td colspan="8">Loading Produits data. Please wait.</td>
+                                    <td colspan="5">Loading Produits data. Please wait.</td>
+                                </tr>
+                            </ng-template>
+
+                            <ng-template pTemplate="footer">
+                                <tr>
+                                    <td colspan="3" class="text-right font-bold">{{ msg.components.achatFacture.total }}</td>
+                                    <td class="font-bold">{{ totalMantantTtcAchatFacture() | number:'1.2-2' }}</td>
+                                    <td></td>
                                 </tr>
                             </ng-template>
                         </p-table>
@@ -486,7 +491,7 @@
             </ng-template>
         </p-dialog>
 
-        <p-dialog [(visible)]="dialogImprimer" [header]="msg.buttons.consulter" [modal]="true" [style]="{ width: '450px' }" [closable]="false">
+        <p-dialog [(visible)]="dialogImprimer" [header]="msg.buttons.imprimer" [modal]="true" [style]="{ width: '450px' }" [closable]="false">
             <ng-template pTemplate="content">
                 <div [formGroup]="formGroupImprimer" class="p-fluid">
                     <div class="card flex flex-col gap-4">
@@ -524,6 +529,46 @@
             <ng-template pTemplate="footer">
                 <button pButton pRipple [label]="msg.buttons.fermer" icon="pi pi-times" type="button" class="p-button-outlined p-button-danger" (click)="dialogImprimer = false"></button>
                 <button pButton pRipple [label]="msg.buttons.valider" icon="pi pi-check" class="p-button-success" (click)="imprimer()"></button>
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog [(visible)]="dialogConsulter" [header]="msg.buttons.consulter" [modal]="true"
+            [style]="{ width: '600px', maxWidth: '100%' }" [breakpoints]="{ '960px': '90vw', '640px': '95vw' }" [closable]="false">
+            <ng-template pTemplate="content">
+                <div [formGroup]="formGroupConsulter" class="p-fluid">
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <div class="flex flex-col grow basis-0 min-w-[200px]">
+                            <p-floatlabel variant="on" class="w-full">
+                                <p-date-picker id="dateDebutConsulter" formControlName="dateDebut" appendTo="body"
+                                    [dateFormat]="msg.formats.date_Format_DDMMYY" required class="w-full" inputStyleClass="w-full" />
+                                <label for="dateDebutConsulter">{{ msg.components.achatFacture.dateDebut }}</label>
+                            </p-floatlabel>
+                        </div>
+
+                        <div class="flex flex-col grow basis-0 min-w-[200px]">
+                            <p-floatlabel variant="on" class="w-full">
+                                <p-date-picker id="dateFinConsulter" formControlName="dateFin" appendTo="body"
+                                    [dateFormat]="msg.formats.date_Format_DDMMYY" required class="w-full" inputStyleClass="w-full" />
+                                <label for="dateFinConsulter">{{ msg.components.achatFacture.dateFin }}</label>
+                            </p-floatlabel>
+                        </div>
+
+                        <div class="flex flex-col grow basis-0 min-w-[200px]">
+                            <p-floatlabel variant="on" class="w-full">
+                                <p-select formControlName="fournisseurId" inputId="fournisseurIdConsulter"
+                                    [filter]="true" filterBy="designation" [resetFilterOnHide]="true"
+                                    [options]="listFournisseurConsulter" appendTo="body" optionLabel="designation"
+                                    optionValue="id" style="height: 30px;" class="w-full" />
+                                <label for="fournisseurIdConsulter">{{ msg.components.achatFacture.fournisseurId }}</label>
+                            </p-floatlabel>
+                        </div>
+                    </div>
+                </div>
+            </ng-template>
+
+            <ng-template pTemplate="footer">
+                <button pButton pRipple [label]="msg.buttons.fermer" icon="pi pi-times" class="p-button-outlined p-button-danger" (click)="openCloseDialogConsulter(false)"></button>
+                <button pButton pRipple [label]="msg.buttons.consulter" icon="pi pi-print" class="p-button-primary" (click)="consulter()" [disabled]="formGroupConsulter.invalid"></button>
             </ng-template>
         </p-dialog>
     </div>

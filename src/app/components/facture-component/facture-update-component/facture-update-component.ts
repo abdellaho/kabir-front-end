@@ -11,7 +11,7 @@ import { LoadingService } from '@/shared/services/loading-service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { initObjectStock, Stock } from '@/models/stock';
 import { StockService } from '@/services/stock/stock-service';
-import { ajusterMontantsFacture, clampRemise, getPrixVenteMin, getRemiseMax, mapToDateTimeBackEnd, truncateMontant } from '@/shared/classes/generic-methods';
+import { ajusterMontantsFacture, calculerBeneficeLigne, estRemiseHorsPlage, getPrixVenteMin, getRemiseMax, mapToDateTimeBackEnd, parseRemiseTexte, truncateMontant } from '@/shared/classes/generic-methods';
 import { initObjectPersonnel, Personnel } from '@/models/personnel';
 import { OperationType } from '@/shared/enums/operation-type';
 import { ToastModule } from 'primeng/toast';
@@ -24,6 +24,7 @@ import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { filteredTypeReglement } from '@/shared/enums/type-reglement';
+import { TypeProduit } from '@/shared/enums/type-produit';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TableModule } from 'primeng/table';
@@ -453,10 +454,17 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
         }
     }
 
-    limiterRemiseFacture(event: { value: number | null }): void {
-        const remise = clampRemise(event.value);
-        if (remise !== null && remise !== event.value) {
-            this.formGroupStock.patchValue({ remiseFacture: remise });
+    limiterRemiseFacture(event: { value: number | null; originalEvent?: Event; formattedValue?: string | null }): void {
+        if (event.value == null) {
+            this.formGroupStock.patchValue({ remiseFacture: null });
+            return;
+        }
+        if (estRemiseHorsPlage(event.value)) {
+            const input = event.originalEvent?.target as HTMLInputElement | null;
+            if (input) {
+                input.value = event.formattedValue ?? '';
+            }
+            this.formGroupStock.patchValue({ remiseFacture: parseRemiseTexte(event.formattedValue) });
         }
     }
 
@@ -612,13 +620,24 @@ export class FactureUpdateComponent implements OnInit, OnDestroy {
         }
     }
 
+    /**
+     * Benefit of the invoice, per detail line:
+     * montantProduit - qteFacturer*pattc - qteFacturer*pattc*pct/100,
+     * where pct = pourcentageLiv for an internal stock and pourcentageLivExterne
+     * for an EXTERNE stock (typeProduit = 2). Rounded to 2 decimals and stored in
+     * mantantBFBenefice (printed as benificeDh in the Consulter reports).
+     */
     giveMeMntBlBenefice(facture: Facture, detFactures: DetFacture[], etablissement: Etablissement) {
+        const pctInterne = Number(etablissement?.pourcentageLiv ?? 0);
+        const pctExterne = Number(etablissement?.pourcentageLivExterne ?? 0);
         let mntp: number = 0;
-        for (let detFacture of detFactures) {
-            let charge = (detFacture.stock?.pattc || 0 * 0) /* (etablissement && etablissement.pourcentageLiv ? etablissement.pourcentageLiv : 0)*/ / 100;
-            mntp += detFacture.montantProduit - detFacture.qteFacturer * (detFacture.stock?.pattc || 0 + charge);
+
+        for (const detFacture of detFactures) {
+            const pct = Number(detFacture.stock?.typeProduit) === TypeProduit.EXTERNE ? pctExterne : pctInterne;
+            mntp += calculerBeneficeLigne(detFacture.montantProduit, detFacture.qteFacturer, detFacture.stock?.pattc, pct);
         }
-        facture.mantantBFBenefice = mntp;
+
+        facture.mantantBFBenefice = Math.round(mntp * 100) / 100;
     }
 
     prepareFacture() {

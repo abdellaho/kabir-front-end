@@ -17,6 +17,12 @@
     --p-button-outlined-warn-color: #f7a202 !important;
 }
 
+/* Main list tables: same 34px row height as the repertoire table. */
+.p-datatable.rows-34 .p-datatable-tbody > tr > td {
+    height: 34px;
+    vertical-align: middle;
+}
+
 .p-toolbar {
     padding: 0.1rem 0.7rem !important;
 }
@@ -190,4 +196,29 @@ p-floatlabel.w-full p-select.custom-select > .p-select-dropdown {
 
 .inherit-width {
   width: inherit !important;
+}
+
+/* Repertoire Commentaire tooltip: overlay is appended to <body>, so this rule must be global. */
+.repertoire-observation-tooltip {
+  max-width: 320px !important;
+}
+
+.white-placeholder::placeholder {
+  color: #fff !important;
+  opacity: 1 !important;
+}
+
+.input-red-background {
+  background-color: #ee1111 !important;
+  color: #ffffff !important;
+}
+
+.input-green-background {
+  background-color: #025716 !important;
+  color: #ffffff !important;
+}
+
+.input-blue-dark-background {
+  background-color: #003049 !important;
+  color: #ffffff !important;
 }

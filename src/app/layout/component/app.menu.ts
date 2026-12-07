@@ -129,6 +129,10 @@ export class AppMenu implements OnInit {
             },
             {
                 label: '',
+                items: [{ label: this.msg.menu.statistiques, icon: 'pi pi-fw pi-chart-bar', routerLink: ['/statistique'], visible: hasPermission(this.permissions, [Permission.ALL]) }]
+            },
+            {
+                label: '',
                 items: [
                     {
                         label: this.msg.menu.entretien,

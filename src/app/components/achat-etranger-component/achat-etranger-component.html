@@ -13,7 +13,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listAchatEtranger" [rows]="20" 
+            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listAchatEtranger" [rows]="20"
                 selectionMode="single" [(selection)]="selectedAchatEtranger" dataKey="id"
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
                 [globalFilterFields]="['fournisseurDesignation', 'codeFacture', 'dateFacture', 'mntFacture', 'totalPaye', 'mntTransportIntern', 'mntDouane', 'mntMagasinage', 'totalAllMnt']"
@@ -129,7 +129,7 @@
             </p-table>
         </div>
 
-        <p-dialog [(visible)]="dialogAjouter" [style]="{ width: '40%', maxWidth: '100%' }"
+        <p-dialog [(visible)]="dialogAjouter" [style]="{ width: '45%', maxWidth: '100%' }"
             [breakpoints]="{ '960px': '90vw', '640px': '95vw' }"
             [header]="`${msg.messages.miseAJour} ${msg.components.achatEtranger.label}`" [modal]="true" class="p-fluid"
             [closable]="false">

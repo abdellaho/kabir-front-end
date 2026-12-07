@@ -1,6 +1,6 @@
 import { FormControl, FormGroup } from '@angular/forms';
 
-import { calculerRemiseMax1, areInTheSameDay, clampRemise, mapNumChequeFields, truncateMontant } from '@/shared/classes/generic-methods';
+import { calculerBeneficeLigne, calculerRemiseMax1, areInTheSameDay, estRemiseHorsPlage, mapNumChequeFields, normaliserPourcentage, parseRemiseTexte, truncateMontant } from '@/shared/classes/generic-methods';
 import { initObjectLivraison } from '@/models/livraison';
 import { initRole, Role } from '@/shared/classes/role';
 
@@ -113,21 +113,58 @@ describe('truncateMontant', () => {
     });
 });
 
-describe('clampRemise', () => {
-    it('clamps values above 100 and below 0', () => {
-        expect(clampRemise(111)).toBe(100);
-        expect(clampRemise(-5)).toBe(0);
+describe('parseRemiseTexte', () => {
+    it('parses a plain or comma decimal remise', () => {
+        expect(parseRemiseTexte('45.5')).toBe(45.5);
+        expect(parseRemiseTexte('45,5')).toBe(45.5);
+        expect(parseRemiseTexte(' 100 ')).toBe(100);
     });
 
-    it('keeps boundary and in-range values unchanged', () => {
-        expect(clampRemise(100)).toBe(100);
-        expect(clampRemise(0)).toBe(0);
-        expect(clampRemise(45.5)).toBe(45.5);
+    it('returns null for an empty, missing or non-finite value', () => {
+        expect(parseRemiseTexte('')).toBeNull();
+        expect(parseRemiseTexte('   ')).toBeNull();
+        expect(parseRemiseTexte(null)).toBeNull();
+        expect(parseRemiseTexte(undefined)).toBeNull();
+        expect(parseRemiseTexte('abc')).toBeNull();
+    });
+});
+
+describe('estRemiseHorsPlage', () => {
+    it('flags values below 0 or above 100', () => {
+        expect(estRemiseHorsPlage(-5)).toBeTrue();
+        expect(estRemiseHorsPlage(111)).toBeTrue();
     });
 
-    it('returns null for null, undefined and non-finite values', () => {
-        expect(clampRemise(null)).toBeNull();
-        expect(clampRemise(undefined)).toBeNull();
-        expect(clampRemise(NaN)).toBeNull();
+    it('accepts boundary and in-range values', () => {
+        expect(estRemiseHorsPlage(0)).toBeFalse();
+        expect(estRemiseHorsPlage(100)).toBeFalse();
+        expect(estRemiseHorsPlage(45.5)).toBeFalse();
+    });
+
+    it('accepts null and undefined', () => {
+        expect(estRemiseHorsPlage(null)).toBeFalse();
+        expect(estRemiseHorsPlage(undefined)).toBeFalse();
+    });
+
+    it('normalises the etablissement percentages to 0..100 with 2 decimals', () => {
+        expect(normaliserPourcentage(null)).toBe(0);
+        expect(normaliserPourcentage(undefined)).toBe(0);
+        expect(normaliserPourcentage(NaN)).toBe(0);
+        expect(normaliserPourcentage(-5)).toBe(0);
+        expect(normaliserPourcentage(150)).toBe(100);
+        expect(normaliserPourcentage(42.5)).toBe(42.5);
+        expect(normaliserPourcentage(12.346)).toBe(12.35);
+    });
+
+    it('computes a line benefit with the cost percentage', () => {
+        // 100 - (2 * 20) - (2 * 20 * 10%) = 100 - 40 - 4
+        expect(calculerBeneficeLigne(100, 2, 20, 10)).toBe(56);
+        // no percentage -> the plain margin
+        expect(calculerBeneficeLigne(100, 2, 20, 0)).toBe(60);
+        // missing values contribute nothing
+        expect(calculerBeneficeLigne(null, 2, 20, 10)).toBe(-44);
+        expect(calculerBeneficeLigne(100, 0, 20, 10)).toBe(100);
+        expect(calculerBeneficeLigne(100, 2, null, 10)).toBe(100);
+        expect(calculerBeneficeLigne(100, 2, 20, null)).toBe(60);
     });
 });

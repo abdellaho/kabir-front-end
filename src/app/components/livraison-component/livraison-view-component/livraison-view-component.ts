@@ -15,6 +15,7 @@ import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
+import { TooltipModule } from 'primeng/tooltip';
 import { Fournisseur, initObjectFournisseur } from '@/models/fournisseur';
 import { MessageService } from 'primeng/api';
 import { LoadingService } from '@/shared/services/loading-service';
@@ -68,6 +69,7 @@ import { VilleService } from '@/services/ville/ville-service';
         SelectModule,
         MessageModule,
         RadioButtonModule,
+        TooltipModule,
         FactureUpdateComponent
     ],
     templateUrl: './livraison-view-component.html',
@@ -93,6 +95,7 @@ export class LivraisonViewComponent implements OnInit {
     mapOfStocks: Map<number, string> = new Map<number, string>();
     mapOfRepertoire: Map<number, string> = new Map<number, string>();
     dialogSupprimer: boolean = false;
+    corbeilleMode: boolean = false;
     dialogFacturer: boolean = false;
     dialogConsulter: boolean = false;
     typeImpression: number | null = null;
@@ -114,6 +117,8 @@ export class LivraisonViewComponent implements OnInit {
     dialogNumCheque: boolean = false;
     numChequeLibel: string = '';
     dialogLivrer: boolean = false;
+    dialogObservation: boolean = false;
+    observationSelectionnee: string = '';
     livrernonlivrer: number = 0;
     typeReglements: { label: string; value: number }[] = filteredTypeReglement;
     role: Role = initRole();
@@ -158,6 +163,7 @@ export class LivraisonViewComponent implements OnInit {
     }
 
     initSearchLivraison() {
+        this.corbeilleMode = false;
         this.initSearchValues();
         this.searchLivraison();
     }
@@ -173,6 +179,7 @@ export class LivraisonViewComponent implements OnInit {
     }
 
     searchLivraison() {
+        this.corbeilleMode = false;
         this.loadingService.show();
         let commonSearch: CommonSearchModel = this.mapSearchDataIntoCommonSearchModel();
 
@@ -203,6 +210,32 @@ export class LivraisonViewComponent implements OnInit {
 
     getMontantAffiche(value: number | null | undefined): number {
         return truncateMontant(value);
+    }
+
+    /**
+     * Enters the corbeille (trashed livraisons) mode, or leaves it and returns to the
+     * normal (non trashed) search. The actions column is hidden while in corbeille mode.
+     */
+    afficherCorbeille(): void {
+        if (this.corbeilleMode) {
+            this.searchLivraison();
+            return;
+        }
+
+        this.loadingService.show();
+        this.livraisonService.getCorbeille().pipe(
+            finalize(() => this.loadingService.hide())
+        ).subscribe({
+            next: (livraisons) => {
+                this.corbeilleMode = true;
+                this.listLivraison = livraisons;
+                this.listLivraisonFixe = livraisons;
+                this.searchByInputText();
+            },
+            error: (error) => {
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageErrorProduite });
+            }
+        });
     }
 
     searchByInputText(): void {
@@ -444,6 +477,16 @@ export class LivraisonViewComponent implements OnInit {
     }
 
     supprimer(): void {
+        if (this.livraison && this.livraison.facturer) {
+            this.messageService.add({
+                severity: 'error',
+                summary: this.msg.summary.labelError,
+                detail: this.msg.components.livraison.errors.livraisonFactureeCannotBeDeleted
+            });
+            this.openCloseDialogSupprimer(false);
+            return;
+        }
+
         if (this.livraison && this.livraison.id) {
             this.loadingService.show();
             let id = this.livraison.id;
@@ -622,6 +665,15 @@ export class LivraisonViewComponent implements OnInit {
 
     openCloseDialogConsulter(openClose: boolean): void {
         this.dialogConsulter = openClose;
+    }
+
+    afficherObservation(livraison: Livraison): void {
+        this.observationSelectionnee = livraison.repertoireObservation ?? '';
+        this.openCloseDialogObservation(true);
+    }
+
+    openCloseDialogObservation(openClose: boolean): void {
+        this.dialogObservation = openClose;
     }
 
     get mntChequeTotal(): number {

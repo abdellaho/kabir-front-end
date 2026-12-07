@@ -57,4 +57,8 @@ export class AchatFactureService {
     imprimerByType(type: number, commonSearchModel: CommonSearchModel): Observable<any> {
         return this.http.post<any>(this.ENDPOINTS.imprimerByType(type), commonSearchModel, { headers: getHeadersPDF(), responseType: 'blob' as 'json' });
     }
+
+    imprimerStatistique(commonSearchModel: CommonSearchModel): Observable<any> {
+        return this.http.post<any>(this.ENDPOINTS.imprimerStatistique, commonSearchModel, { headers: getHeadersPDF(), responseType: 'blob' as 'json' });
+    }
 }

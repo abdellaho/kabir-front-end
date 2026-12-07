@@ -32,6 +32,7 @@ import { ComptaComponent } from '@/components/compta-component/compta-component'
 import { Permission } from '@/shared/classes/other/permissions';
 import { Access } from '@/pages/auth/access';
 import { ComptabiliteComponent } from '@/components/comptabilite-component/comptabilite-component';
+import { StatistiqueComponent } from '@/components/statistique-component/statistique-component';
 import { EntretienComponent } from '@/components/entretien-component/entretien-component';
 import { TransportComponent } from '@/components/transport-component/transport-component';
 import { MonCompteComponent } from '@/components/mon-compte-component/mon-compte-component';
@@ -72,6 +73,7 @@ export const appRoutes: Routes = [
             { path: 'cheque', component: ChequeComponent, canActivate: [AuthGuard], data: { permission: [Permission.ALL] } },
             { path: 'compta', component: ComptaComponent, canActivate: [AuthGuard], data: { permission: [Permission.ALL] } },
             { path: 'comptabilite', component: ComptabiliteComponent, canActivate: [AuthGuard], data: { permission: [Permission.ALL] } },
+            { path: 'statistique', component: StatistiqueComponent, canActivate: [AuthGuard], data: { permission: [Permission.ALL] } },
             { path: 'entretien', component: EntretienComponent, canActivate: [AuthGuard], data: { permission: [Permission.ALL] } },
             {
                 path: 'transport',

@@ -20,7 +20,7 @@ import { AchatFacture, initObjectAchatFacture } from '@/models/achat-facture';
 import { Fournisseur, initObjectFournisseur } from '@/models/fournisseur';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
 import { TypeSearch } from '@/shared/enums/type-search';
-import { arrayToMap, getElementFromMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate } from '@/shared/classes/generic-methods';
+import { arrayToMap, dateOnlyUtc, getElementFromMap, initObjectSearch, mapToDateTimeBackEnd, toLocalDate } from '@/shared/classes/generic-methods';
 import { AchatFactureRequest } from '@/shared/classes/achat-facture-request';
 import { AchatFactureService } from '@/services/achat-facture/achat-facture-service';
 import { StockService } from '@/services/stock/stock-service';
@@ -33,7 +33,7 @@ import { filteredTypeReglement } from '@/shared/enums/type-reglement';
 import { DetAchatFactureValidator } from '@/validators/det-achat-facture-validator';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { DetAchatFactureTVA, initObjectDetAchatFactureTVA } from '@/models/det-achat-facture-tva';
-import { isTvaLigneValide, isTvaLigneVide, recalculerTva } from '@/shared/classes/tva-calculs';
+import { isTvaLigneValide, isTvaLigneVide, recalculerTva, recalculerTvaDepuisMntTVA, sommeChamp, sommeTva } from '@/shared/classes/tva-calculs';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { CommonSearchModel, initCommonSearchModel } from '@/search/common-search-model';
 import { StateService } from '@/state/state-service';
@@ -99,11 +99,14 @@ export class AchatFactureComponent {
     dialogSupprimerDetAchatFacture: boolean = false;
     dialogAjouter: boolean = false;
     dialogImprimer: boolean = false;
+    dialogConsulter: boolean = false;
     submitted: boolean = false;
     formGroup!: FormGroup;
     formGroupDetAchatFacture!: FormGroup;
     formGroupImprimer!: FormGroup;
+    formGroupConsulter!: FormGroup;
     typeImpression: number = 0;
+    listFournisseurConsulter: Fournisseur[] = [];
     msg = APP_MESSAGES;
     personnelCreationId: number | null = null;
     readonly BigInt = BigInt; // Expose BigInt to template
@@ -128,6 +131,7 @@ export class AchatFactureComponent {
         this.getAllFournisseur();
         this.initFormGroup();
         this.initFormGroupDetAchatFacture();
+        this.initFormGroupConsulter();
         this.appliquerDefautsDetAchatFacture(this.stock);
     }
 
@@ -240,6 +244,10 @@ export class AchatFactureComponent {
                 let initFournisseur: Fournisseur = initObjectFournisseur();
                 initFournisseur.id = BigInt(0);
                 this.listFournisseur = [initFournisseur, ...data];
+                this.listFournisseurConsulter = [
+                    { ...initFournisseur, designation: this.msg.components.achatFacture.repertoire },
+                    ...data
+                ];
                 this.mapOfFournisseur = arrayToMap(this.listFournisseur, 'id', ['designation'], ['']);
                 this.mapOfFournisseurICE = arrayToMap(this.listFournisseur, 'id', ['ice'], ['']);
             },
@@ -413,11 +421,21 @@ export class AchatFactureComponent {
     calculerMntTtc() {
         this.achatFacture.mntTtc = 0;
         if (this.listDetAchatFactureTVA && this.listDetAchatFactureTVA.length > 0) {
-            let total = this.listDetAchatFactureTVA
-                .filter((detAchatFactureTVA) => detAchatFactureTVA !== this.tvaDraft)
-                .reduce((acc, detAchatFactureTVA) => acc + detAchatFactureTVA.mntTTC, 0);
-            this.achatFacture.mntTtc = total;
+            this.achatFacture.mntTtc = sommeTva(this.listDetAchatFactureTVA, this.tvaDraft, 'mntTTC');
         }
+    }
+
+    /** Footer totals: detail table (mantantTTC) and TVA table (mntTVA, mntTTC - draft excluded). */
+    totalMantantTtcAchatFacture(): number {
+        return sommeChamp(this.listDetAchatFacture, 'mantantTTC');
+    }
+
+    totalTvaMntTVA(): number {
+        return sommeTva(this.listDetAchatFactureTVA, this.tvaDraft, 'mntTVA');
+    }
+
+    totalTvaMntTTC(): number {
+        return sommeTva(this.listDetAchatFactureTVA, this.tvaDraft, 'mntTTC');
     }
 
     validerProduits() {
@@ -587,6 +605,65 @@ export class AchatFactureComponent {
 
     openCloseDialogImprimer(openClose: boolean): void {
         this.dialogImprimer = openClose;
+    }
+
+    initFormGroupConsulter() {
+        const today = new Date();
+        const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        this.formGroupConsulter = this.formBuilder.group({
+            dateDebut: [firstDayOfMonth, [Validators.required]],
+            dateFin: [today, [Validators.required]],
+            fournisseurId: [BigInt(0), [Validators.required]]
+        });
+    }
+
+    openCloseDialogConsulter(openClose: boolean): void {
+        this.dialogConsulter = openClose;
+    }
+
+    viderConsulter() {
+        this.initFormGroupConsulter();
+        this.openCloseDialogConsulter(true);
+    }
+
+    consulter() {
+        if (!this.formGroupConsulter || this.formGroupConsulter.invalid) {
+            return;
+        }
+
+        const dateDebut: Date = this.formGroupConsulter.get('dateDebut')?.value;
+        const dateFin: Date = this.formGroupConsulter.get('dateFin')?.value;
+        if (dateDebut && dateFin && dateDebut.getTime() > dateFin.getTime()) {
+            this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.components.achatFacture.errors.dateDebutAfterDateFin });
+            return;
+        }
+
+        const fournisseurId: bigint = this.formGroupConsulter.get('fournisseurId')?.value ?? BigInt(0);
+
+        let commonSearchModel: CommonSearchModel = initCommonSearchModel();
+        commonSearchModel.searchByDate = true;
+        commonSearchModel.dateDebut = dateOnlyUtc(dateDebut);
+        commonSearchModel.dateFin = dateOnlyUtc(dateFin);
+        commonSearchModel.fournisseurId = fournisseurId !== BigInt(0) ? fournisseurId : null;
+
+        this.loadingService.show();
+        this.achatFactureService.imprimerStatistique(commonSearchModel).subscribe({
+            next: (data) => {
+                const file = new Blob([data], { type: 'application/pdf' });
+                const fileURL = URL.createObjectURL(file);
+                const a = document.createElement('a');
+                a.href = fileURL;
+                a.target = '_blank';
+                a.click();
+            },
+            error: (err) => {
+                console.log(err);
+                this.messageService.add({ severity: 'error', summary: this.msg.summary.labelError, detail: this.msg.messages.messageErrorProduite });
+            },
+            complete: () => {
+                this.loadingService.hide();
+            }
+        });
     }
 
     async getLastNumAchatFacture(): Promise<number> {
@@ -878,6 +955,13 @@ export class AchatFactureComponent {
 
     recalculerTvaRow(detAchatFactureTVA: DetAchatFactureTVA) {
         recalculerTva(detAchatFactureTVA);
+        this.calculerMntTtc();
+    }
+
+    /** mntTVA typed manually: taux is left untouched, only mntTTC and the totals move. */
+    recalculerTvaDepuisMntTVARow(detAchatFactureTVA: DetAchatFactureTVA) {
+        recalculerTvaDepuisMntTVA(detAchatFactureTVA);
+        this.calculerMntTtc();
     }
 
     isTvaRowValid(detAchatFactureTVA: DetAchatFactureTVA | null): boolean {
@@ -887,6 +971,7 @@ export class AchatFactureComponent {
     validerTvaRow() {
         if (this.tvaDraft && isTvaLigneValide(this.tvaDraft)) {
             this.tvaDraft = null;
+            this.calculerMntTtc();
         }
     }
 
@@ -894,6 +979,7 @@ export class AchatFactureComponent {
         if (this.tvaDraft) {
             this.listDetAchatFactureTVA = this.listDetAchatFactureTVA.filter((det) => det !== this.tvaDraft);
             this.tvaDraft = null;
+            this.calculerMntTtc();
         }
     }
 
@@ -918,6 +1004,7 @@ export class AchatFactureComponent {
                 if (this.tvaDraft === detAchatFactureTVA) {
                     this.tvaDraft = null;
                 }
+                this.calculerMntTtc();
                 this.messageService.add({ severity: 'info', summary: this.msg.summary.labelInfo, detail: this.msg.messages.messageDeleteSuccess });
             },
             reject: () => {

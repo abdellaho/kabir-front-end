@@ -24,6 +24,7 @@ const PRIME = `prime`;
 const REPERTOIRE = `repertoire`;
 const STOCK = `stock`;
 const STOCK_DEPOT = `stock-depot`;
+const STATISTIQUE = `statistique`;
 const VILLE = `ville`;
 const VOITURE = `voiture`;
 const PAYS = `pays`;
@@ -62,7 +63,8 @@ export const ENDPOINTS = {
         exist: `${BASE_URL}/${ACHAT_FACTURE}/exist`,
         getLastNumAchatFacture: `${BASE_URL}/${ACHAT_FACTURE}/last-num-achat-facture`,
         imprimerAchatFacture: (id: bigint) => `${BASE_URL}/${ACHAT_FACTURE}/imprimer/${id}`,
-        imprimerByType: (type: number) => `${BASE_URL}/${ACHAT_FACTURE}/imprimer/type/${type}`
+        imprimerByType: (type: number) => `${BASE_URL}/${ACHAT_FACTURE}/imprimer/type/${type}`,
+        imprimerStatistique: `${BASE_URL}/${ACHAT_FACTURE}/imprimer/statistique`
     },
     ACHAT_SIMPLE: {
         getAll: `${BASE_URL}/${ACHAT_SIMPLE}`,
@@ -201,6 +203,7 @@ export const ENDPOINTS = {
     },
     LIVRAISON: {
         getAll: `${BASE_URL}/${LIVRAISON}`,
+        getCorbeille: `${BASE_URL}/${LIVRAISON}/corbeille`,
         getById: (id: bigint) => `${BASE_URL}/${LIVRAISON}/${id}`,
         getByIdWithDetLivraison: (id: bigint) => `${BASE_URL}/${LIVRAISON}/${id}/with-det-livraison`,
         create: `${BASE_URL}/${LIVRAISON}`,
@@ -298,6 +301,9 @@ export const ENDPOINTS = {
         update: (id: bigint) => `${BASE_URL}/${STOCK_DEPOT}/${id}`,
         delete: (id: bigint) => `${BASE_URL}/${STOCK_DEPOT}/${id}`,
         imprimer: `${BASE_URL}/${STOCK_DEPOT}/imprimer`
+    },
+    STATISTIQUE: {
+        imprimer: `${BASE_URL}/${STATISTIQUE}/imprimer`
     },
     VOITURE: {
         getAll: `${BASE_URL}/${VOITURE}`,

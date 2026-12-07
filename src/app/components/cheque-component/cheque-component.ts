@@ -29,6 +29,27 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToolbarModule } from 'primeng/toolbar';
 import { catchError, firstValueFrom, of } from 'rxjs';
 
+/**
+ * Cheque list order: non-validated cheques first (etatcheque = false), then by
+ * dateCheque ascending (oldest first); numero is the deterministic tie-break.
+ */
+export function sortChequeByEtatThenDate(list: Cheque[]): Cheque[] {
+    const getTime = (date: Date | null | undefined): number => {
+        if (!date) {
+            return 0;
+        }
+        const time = new Date(date).getTime();
+        return Number.isNaN(time) ? 0 : time;
+    };
+
+    return [...list].sort(
+        (a, b) =>
+            Number(a.etatcheque) - Number(b.etatcheque) ||
+            getTime(a.dateCheque) - getTime(b.dateCheque) ||
+            String(a.numero ?? '').localeCompare(String(b.numero ?? ''))
+    );
+}
+
 @Component({
     selector: 'app-cheque-component',
     imports: [
@@ -115,7 +136,7 @@ export class ChequeComponent {
         this.listCheque = [];
         this.chequeService.getAll().subscribe({
             next: (data: Cheque[]) => {
-                this.listCheque = data;
+                this.listCheque = sortChequeByEtatThenDate(data);
             },
             error: (error: any) => {
                 console.error(error);
@@ -289,7 +310,7 @@ export class ChequeComponent {
                         });
 
                         this.checkIfListIsNull();
-                        this.listCheque = this.updateList(data, this.listCheque, OperationType.MODIFY);
+                        this.listCheque = sortChequeByEtatThenDate(this.updateList(data, this.listCheque, OperationType.MODIFY));
                         this.openCloseDialogAjouter(false);
                     },
                     error: (err) => {
@@ -317,7 +338,7 @@ export class ChequeComponent {
                         });
 
                         this.checkIfListIsNull();
-                        this.listCheque = this.updateList(data, this.listCheque, OperationType.ADD);
+                        this.listCheque = sortChequeByEtatThenDate(this.updateList(data, this.listCheque, OperationType.ADD));
                         this.openCloseDialogAjouter(false);
                     },
                     error: (err) => {
@@ -354,7 +375,7 @@ export class ChequeComponent {
                     });
 
                     this.checkIfListIsNull();
-                    this.listCheque = this.updateList(initObjectCheque(), this.listCheque, OperationType.DELETE, id);
+                    this.listCheque = sortChequeByEtatThenDate(this.updateList(initObjectCheque(), this.listCheque, OperationType.DELETE, id));
                     this.cheque = initObjectCheque();
                 },
                 error: (err) => {

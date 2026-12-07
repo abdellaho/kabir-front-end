@@ -25,6 +25,7 @@ import { LoadingService } from '@/shared/services/loading-service';
 import { Fournisseur, initObjectFournisseur } from '@/models/fournisseur';
 import { FournisseurService } from '@/services/fournisseur/fournisseur-service';
 import { arrayToMap, getElementFromMap, initObjectSearch, mapToDateTimeBackEnd } from '@/shared/classes/generic-methods';
+import { sommeChamp } from '@/shared/classes/tva-calculs';
 import { TypeSearch } from '@/shared/enums/type-search';
 import { AchatSimpleRequest } from '@/shared/classes/achat-simple-request';
 import { OperationType } from '@/shared/enums/operation-type';
@@ -104,6 +105,11 @@ export class AchatSimpleComponent {
 
     onGlobalFilter(table: Table, event: Event) {
         table.filterGlobal((event.target as HTMLInputElement).value, 'contains');
+    }
+
+    /** Footer total of the detail table (montant column, all rows). */
+    totalMontantAchatSimple(): number {
+        return sommeChamp(this.listDetAchatSimple, 'montant');
     }
 
     initFormGroup() {

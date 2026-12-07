@@ -19,6 +19,10 @@ export class LivraisonService {
         return this.http.get<Livraison[]>(ENDPOINTS.LIVRAISON.getAll);
     }
 
+    getCorbeille(): Observable<Livraison[]> {
+        return this.http.get<Livraison[]>(ENDPOINTS.LIVRAISON.getCorbeille);
+    }
+
     getById(id: bigint): Observable<Livraison> {
         return this.http.get<Livraison>(ENDPOINTS.LIVRAISON.getById(id));
     }

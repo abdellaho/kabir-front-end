@@ -14,17 +14,11 @@
 
                                 <p-button [label]="msg.buttons.vider" (click)="initSearchLivraison()" icon="pi pi-times" severity="warn" [title]="msg.buttons.vider" styleClass="h-9" />
 
-                                <p-datepicker [(ngModel)]="rangeDateSearch" selectionMode="range" (onSelect)="searchLivraison()" (onClear)="searchLivraison()" [readonlyInput]="true" [placeholder]="msg.search.dateDebutDateFin" class="min-w-48" inputStyleClass="h-9" />
+                                <p-button [label]="msg.buttons.corbeille" (click)="afficherCorbeille()" icon="pi pi-trash" severity="warn" [outlined]="!corbeilleMode" [title]="msg.buttons.corbeille" styleClass="h-9" />
 
-                                <p-floatlabel variant="on" class="min-w-36">
-                                    <input pInputText type="text" [(ngModel)]="livraisonInputSearch" (input)="searchByInputText()" class="w-full h-9" />
-                                    <label for="codeBl">{{ msg.buttons.search }}</label>
-                                </p-floatlabel>
-
-                                <p-floatlabel variant="on" class="min-w-36">
-                                    <input pInputText [(ngModel)]="numChequeSearch" id="numCheque" inputId="numCheque" class="w-full h-9" (onBlur)="searchLivraison()" />
-                                    <label for="numCheque">{{ msg.components.livraison.numCheque }}</label>
-                                </p-floatlabel>
+                                <p-datepicker [(ngModel)]="rangeDateSearch" selectionMode="range" (onSelect)="searchLivraison()" (onClear)="searchLivraison()" [readonlyInput]="true" [placeholder]="msg.search.dateDebutDateFin" class="min-w-48 white-placeholder input-blue-dark-background" inputStyleClass="h-9 white-placeholder input-blue-dark-background" />
+                                <input pInputText type="text" [(ngModel)]="livraisonInputSearch" placeholder="{{ msg.components.livraison.clientMontantPayeTotalPaye }}" (input)="searchByInputText()" class="min-w-36 h-9 white-placeholder input-red-background" />
+                                <input pInputText [(ngModel)]="numChequeSearch" id="numCheque" placeholder="{{ msg.components.livraison.numCheque }}" inputId="numCheque" class="min-w-36 h-9 white-placeholder input-green-background" (onBlur)="searchLivraison()" />
 
                                 <p-floatlabel variant="on" class="min-w-44" [hidden]="true">
                                     <p-select [(ngModel)]="repertoireIdSearch" (onChange)="searchLivraison()" inputId="repertoireId" [options]="listRepertoire" appendTo="body" optionLabel="designation" optionValue="id" class="w-full" [style]="{'height': '2.25rem'}" />
@@ -75,7 +69,7 @@
                 <ng-template pTemplate="right"></ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listLivraison" dataKey="id"
+            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listLivraison" dataKey="id"
                 selectionMode="single" [(selection)]="selectedLivraison" [metaKeySelection]="false"
                 [rows]="20" 
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
@@ -105,6 +99,8 @@
                                 <p-sortIcon field="repertoireDesignation" />
                             </div>
                         </th>
+
+                        <th style="width: 3%"></th>
 
                         <th pSortableColumn="personnelDesignation" style="width: 7%">
                             <div class="flex items-center gap-2">
@@ -167,7 +163,9 @@
                             </div>
                         </th>
 
-                        <th style="width: 3%">{{ msg.buttons.actions }}</th>
+                        @if (!corbeilleMode) {
+                            <th style="width: 3%">{{ msg.buttons.actions }}</th>
+                        }
                     </tr>
                 </ng-template>
 
@@ -176,6 +174,15 @@
                         <td>{{ p.codeBl }}</td>
                         <td>{{ p.dateBl | date:'dd/MM/yyyy' }}</td>
                         <td [style]="p.livrernonlivrer === 2 ? 'color: red;' : (p.livrernonlivrer === 0 ? 'color: blue;' : '')">{{ p.repertoireDesignation }}</td>
+                        <td>
+                            @if (p.repertoireObservation?.trim()) {
+                                <div style="text-align: center;">
+                                    <p-button icon="pi pi-eye" severity="info" rounded [ariaLabel]="msg.components.repertoire.observation"
+                                        [pTooltip]="p.repertoireObservation" tooltipPosition="top" tooltipStyleClass="repertoire-observation-tooltip"
+                                        (click)="afficherObservation(p)" />
+                                </div>
+                            }
+                        </td>
                         <td>{{ p.personnelDesignation }}</td>
 
                         <td>
@@ -212,7 +219,7 @@
 
                         <td>
                             {{ p.numCheque }}
-                            @if (p.dateReglement2 !== null && p.dateReglement2 !== '' && p.typeReglment === 1) {
+                            @if (p.dateReglement2 !== null && p.dateReglement2 !== '' && p.typeReglment2 === 1) {
                                 <br />
                                 {{ p.numCheque2 }}
                             }
@@ -252,34 +259,36 @@
                             </div>
                         </td>
                         
-                        <td style="width: 10%; min-width: 7rem">
-                            <div class="flex gap-2">
-                                @if (role.canModify && areInTheSameDay(p.sysDate)) {
-                                    <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
-                                }
-                                @if (role.canDelete && areInTheSameDay(p.sysDate)) {
-                                    <p-button (click)="recupperer(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
-                                }
-                                
-                                @if (p.facturer === false && role.canModify && areInTheSameDay(p.sysDate)) {
-                                    <p-button (click)="viderAjouterFacture(p)" icon="pi pi-file" severity="info" rounded [title]="msg.buttons.facturer" />
-                                }
-                                <p-button (click)="imprimerBonLivraison(p.id)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
-                                <p-button (click)="imprimerClient(p.id)" icon="pi pi-print" severity="contrast" rounded [title]="msg.buttons.imprimer" />
-                                <p-button (click)="openCloseDialogLivrer(true, p)" icon="pi pi-undo" severity="warn" rounded [title]="msg.buttons.livrer" />
-                            </div>
-                        </td>
+                        @if (!corbeilleMode) {
+                            <td style="width: 10%; min-width: 7rem">
+                                <div class="flex gap-2">
+                                    @if (role.canModify && areInTheSameDay(p.sysDate)) {
+                                        <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
+                                    }
+                                    @if (role.canDelete && areInTheSameDay(p.sysDate)) {
+                                        <p-button (click)="recupperer(2, p)" icon="pi pi-trash" severity="danger" rounded [title]="msg.buttons.supprimer" />
+                                    }
+
+                                    @if (p.facturer === false && role.canModify && areInTheSameDay(p.sysDate)) {
+                                        <p-button (click)="viderAjouterFacture(p)" icon="pi pi-file" severity="info" rounded [title]="msg.buttons.facturer" />
+                                    }
+                                    <p-button (click)="imprimerBonLivraison(p.id)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
+                                    <p-button (click)="imprimerClient(p.id)" icon="pi pi-print" severity="contrast" rounded [title]="msg.buttons.imprimer" />
+                                    <p-button (click)="openCloseDialogLivrer(true, p)" icon="pi pi-undo" severity="warn" rounded [title]="msg.buttons.livrer" />
+                                </div>
+                            </td>
+                        }
                     </tr>
                 </ng-template>
 
                 <ng-template #emptymessage>
                     <tr>
-                        <td colspan="13">No Livraisons found.</td>
+                        <td colspan="14">No Livraisons found.</td>
                     </tr>
                 </ng-template>
                 <ng-template #loadingbody>
                     <tr>
-                        <td colspan="13">Loading Livraisons data. Please wait.</td>
+                        <td colspan="14">Loading Livraisons data. Please wait.</td>
                     </tr>
                 </ng-template>
             </p-table>
@@ -463,5 +472,17 @@
             class="p-button-outlined p-button-danger" (click)="openCloseDialogLivrer(false)"></button>
         <button pButton pRipple [label]="msg.buttons.valider" icon="pi pi-check" type="button"
             class="p-button-success" (click)="livrerNonLivrer()"></button>
+    </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="dialogObservation" [header]="msg.components.repertoire.observation"
+    [style]="{ width: '500px', maxWidth: '100%' }"
+    [breakpoints]="{ '960px': '90vw', '640px': '95vw' }" [modal]="true">
+    <ng-template pTemplate="content">
+        <p class="observation-texte">{{ observationSelectionnee }}</p>
+    </ng-template>
+    <ng-template pTemplate="footer">
+        <button pButton pRipple [label]="msg.buttons.fermer" icon="pi pi-times"
+            class="p-button-outlined p-button-danger" (click)="openCloseDialogObservation(false)"></button>
     </ng-template>
 </p-dialog>

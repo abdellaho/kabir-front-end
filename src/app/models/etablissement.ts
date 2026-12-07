@@ -25,7 +25,8 @@ export interface Etablissement {
     fromMail: string;
     userMail: string;
     capitale: number;
-    pourcentageLiv: string;
+    pourcentageLiv: number;
+    pourcentageLivExterne: number;
     lienDbDump: string;
     lienBackupDB: string;
     lundi: boolean;
@@ -68,7 +69,8 @@ export function initObjectEtablissement(): Etablissement {
         fromMail: '',
         userMail: '',
         capitale: 0,
-        pourcentageLiv: '',
+        pourcentageLiv: 0,
+        pourcentageLivExterne: 0,
         lienDbDump: '',
         lienBackupDB: '',
         lundi: false,

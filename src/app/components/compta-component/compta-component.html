@@ -14,7 +14,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm" [value]="listCompta" dataKey="id" [rows]="10"
+            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCompta" dataKey="id" [rows]="10"
                 selectionMode="single" [(selection)]="selectedCompta"
                 [showGridlines]="true" [paginator]="true" [globalFilterFields]="['dateDebut', 'dateFin', 'montantTVAPrecedent', 'montantTVAAchat', 'montantTVAVente', 'resutMnt']"
                 [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"

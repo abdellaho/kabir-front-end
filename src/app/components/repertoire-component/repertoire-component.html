@@ -12,7 +12,7 @@
                     
                     @if(role.isAdmin || role.isGerant) {
                         <div class="my-2" style="margin-right: 0.5ch;">
-                            <input pInputText type="text" placeholder="{{ msg.components.repertoire.search }}" (input)="searchByInputText()" [(ngModel)]="repertoireInputSearch" />
+                            <input pInputText type="text" placeholder="{{ msg.components.repertoire.clientIceTel }}" (input)="searchByInputText()" [(ngModel)]="repertoireInputSearch" class="white-placeholder input-red-background" />
                         </div>
 
                         <div class="my-2">
@@ -44,7 +44,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm" [value]="listRepertoire" dataKey="id" [rows]="20"
+            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listRepertoire" dataKey="id" [rows]="20"
                 selectionMode="single" [(selection)]="selectedRepertoire"
                 [rowHover]="true" [showGridlines]="true" [paginator]="true"
                 [globalFilterFields]="['typeRepertoire', 'designation', 'villeNomVille', 'ice', 'tel1', 'tel2', 'tel3', 'personnelDesignation', 'observation', 'nbrOperationClient']"
@@ -137,7 +137,15 @@
                         <td>{{ p.tel2 }}</td>
                         <td>{{ p.tel3 }}</td>
                         <td>{{ p.personnelDesignation }}</td>
-                        <td>{{ p.observation }}</td>
+                        <td>
+                            @if (p.observation?.trim()) {
+                                <div style="text-align: center;">
+                                    <p-button icon="pi pi-eye" severity="info" rounded [ariaLabel]="msg.components.repertoire.observation"
+                                    [pTooltip]="p.observation" tooltipPosition="top" tooltipStyleClass="repertoire-observation-tooltip"
+                                    (click)="afficherObservation(p)" />
+                                </div>
+                            }
+                        </td>
                         <td>{{ p.nbrOperationClient }}</td>
                         <td>
                             <div class="flex gap-2">
@@ -459,6 +467,18 @@
             <ng-template pTemplate="footer">
                 <button pButton pRipple [label]="msg.buttons.fermer" icon="pi pi-times" class="p-button-outlined p-button-danger" (click)="openCloseDialogImprimer(false)"></button>
                 <button pButton pRipple [label]="msg.buttons.valider" icon="pi pi-check" class="p-button-success" (click)="imprimer()"></button>
+            </ng-template>
+        </p-dialog>
+
+        <p-dialog [(visible)]="dialogObservation" [header]="msg.components.repertoire.observation"
+            [style]="{ width: '500px', maxWidth: '100%' }"
+            [breakpoints]="{ '960px': '90vw', '640px': '95vw' }" [modal]="true">
+            <ng-template pTemplate="content">
+                <p class="observation-texte">{{ observationSelectionnee }}</p>
+            </ng-template>
+            <ng-template pTemplate="footer">
+                <button pButton pRipple [label]="msg.buttons.fermer" icon="pi pi-times"
+                    class="p-button-outlined p-button-danger" (click)="openCloseDialogObservation(false)"></button>
             </ng-template>
         </p-dialog>
     </div>

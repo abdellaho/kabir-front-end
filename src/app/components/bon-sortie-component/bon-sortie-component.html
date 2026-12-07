@@ -16,7 +16,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listBonSortie" dataKey="id"
+            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listBonSortie" dataKey="id"
                 [rows]="10"
                 selectionMode="single" [(selection)]="selectedBonSortie" dataKey="id"
                 sortMode="multiple" [multiSortMeta]="[{ field: 'dateOperation', order: -1 }]" [showGridlines]="true" [paginator]="true"
@@ -297,8 +297,8 @@
             </ng-template>
 
             <ng-template pTemplate="footer">
-                <button pButton pRipple [label]="msg.components.bonSortie.imprimer.consulter" icon="pi pi-print" class="p-button-success" (click)="consulter()"></button>
                 <button pButton pRipple [label]="msg.components.bonSortie.imprimer.fermer" icon="pi pi-times" class="p-button-outlined p-button-danger" (click)="openCloseDialogConsulter(false)"></button>
+                <button pButton pRipple [label]="msg.components.bonSortie.imprimer.consulter" icon="pi pi-print" class="p-button-success" (click)="consulter()"></button>                
             </ng-template>
         </p-dialog>
 

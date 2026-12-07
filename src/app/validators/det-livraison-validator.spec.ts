@@ -32,15 +32,15 @@ function initFormGroup(holder: { stock: Stock; isAdmin?: boolean }, remise: numb
 }
 
 describe('DetLivraisonValidator', () => {
-    it('accepts a remise below the stock remise max', () => {
-        const formGroup = initFormGroup({ stock: stockTest2() }, 10);
+    it('accepts a remise below the stock remise max when the effective price reaches the minimum', () => {
+        const formGroup = initFormGroup({ stock: stockTest2() }, 10, 100);
 
         expect(formGroup.valid).toBeTrue();
         expect(formGroup.errors).toBeNull();
     });
 
     it('rejects a remise above the stock remise max', () => {
-        const formGroup = initFormGroup({ stock: stockTest2() }, 20);
+        const formGroup = initFormGroup({ stock: stockTest2() }, 20, 200);
 
         expect(formGroup.valid).toBeFalse();
         expect(formGroup.errors).toEqual({ remiseLivraisonMustBeAtMostEqualRemiseMax: true });
@@ -52,16 +52,17 @@ describe('DetLivraisonValidator', () => {
         expect(formGroup.errors?.['remiseLivraisonMustBeAtMostEqualRemiseMax']).toBeUndefined();
     });
 
-    it('accepts a remise of 100', () => {
-        const formGroup = initFormGroup({ stock: stockTest2() }, 100);
+    it('rejects a remise of 100 when the minimum is above 0', () => {
+        const formGroup = initFormGroup({ stock: stockTest2() }, 100, 100);
 
-        expect(formGroup.valid).toBeTrue();
-        expect(formGroup.errors).toBeNull();
+        expect(formGroup.valid).toBeFalse();
+        expect(formGroup.errors).toEqual({ prixVenteMustBeAtLeastEqualPrixVenteMin: true });
+        expect(formGroup.errors?.['remiseLivraisonMustBeAtMostEqualRemiseMax']).toBeUndefined();
     });
 
     it('reads the stock on every validation run instead of capturing it', () => {
         const holder = { stock: initObjectStock() };
-        const formGroup = initFormGroup(holder, 10);
+        const formGroup = initFormGroup(holder, 10, 100);
 
         expect(formGroup.valid).toBeFalse();
         expect(formGroup.errors).toEqual({ remiseLivraisonMustBeAtMostEqualRemiseMax: true });
@@ -73,20 +74,43 @@ describe('DetLivraisonValidator', () => {
         expect(formGroup.errors).toBeNull();
     });
 
-    it('does not check the price when prixVente equals the stock pvttc', () => {
-        const formGroup = initFormGroup({ stock: stockTest2() }, 20, 60);
+    it('rejects the default pvttc price when the eligible minimum is higher', () => {
+        const formGroup = initFormGroup({ stock: stockTest2() }, 10, 60);
 
         expect(formGroup.valid).toBeFalse();
-        expect(formGroup.errors).toEqual({ remiseLivraisonMustBeAtMostEqualRemiseMax: true });
-        expect(formGroup.errors?.['prixVenteMustBeAtLeastEqualPrixVenteMin']).toBeUndefined();
+        expect(formGroup.errors).toEqual({ prixVenteMustBeAtLeastEqualPrixVenteMin: true });
+        expect(formGroup.errors?.['remiseLivraisonMustBeAtMostEqualRemiseMax']).toBeUndefined();
     });
 
-    it('checks the price once prixVente differs from the stock pvttc', () => {
+    it('rejects a price driven below the minimum by the remise', () => {
+        const formGroup = initFormGroup({ stock: stockTest2() }, 16, 80);
+
+        expect(formGroup.valid).toBeFalse();
+        expect(formGroup.errors).toEqual({ prixVenteMustBeAtLeastEqualPrixVenteMin: true });
+        expect(formGroup.errors?.['remiseLivraisonMustBeAtMostEqualRemiseMax']).toBeUndefined();
+    });
+
+    it('accepts a price above the minimum with a remise', () => {
+        const formGroup = initFormGroup({ stock: stockTest2() }, 10, 100);
+
+        expect(formGroup.valid).toBeTrue();
+        expect(formGroup.errors).toBeNull();
+    });
+
+    it('rejects a price below the minimum', () => {
         const formGroup = initFormGroup({ stock: stockTest2() }, 10, 55);
 
         expect(formGroup.valid).toBeFalse();
         expect(formGroup.errors).toEqual({ prixVenteMustBeAtLeastEqualPrixVenteMin: true });
         expect(formGroup.errors?.['remiseLivraisonMustBeAtMostEqualRemiseMax']).toBeUndefined();
+    });
+
+    it('only reports the qte error when qteLivrer is zero', () => {
+        const formGroup = initFormGroup({ stock: stockTest2() }, 10, 60);
+        formGroup.patchValue({ qteLivrer: 0 });
+
+        expect(formGroup.errors).toEqual({ qteLivrerMustBeDifferentFromZero: true });
+        expect(formGroup.errors?.['prixVenteMustBeAtLeastEqualPrixVenteMin']).toBeUndefined();
     });
 
     it('skips the price minimum for an admin', () => {
@@ -101,6 +125,7 @@ describe('DetLivraisonValidator', () => {
         formGroup.patchValue({ qteLivrer: -2 });
 
         expect(formGroup.errors?.['qteLivrerMustBeDifferentFromZero']).toBeUndefined();
+        expect(formGroup.errors?.['prixVenteMustBeAtLeastEqualPrixVenteMin']).toBeUndefined();
     });
 
     it('rejects a zero qteLivrer', () => {

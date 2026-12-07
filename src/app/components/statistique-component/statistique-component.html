@@ -1,0 +1,120 @@
+<p-toast></p-toast>
+
+<div class="stat-page">
+    <header class="stat-hero">
+        <div class="stat-hero-icon">
+            <i class="pi pi-chart-bar"></i>
+        </div>
+        <div>
+            <h1 class="stat-hero-title">{{ msg.menu.statistiques }}</h1>
+            <p class="stat-hero-subtitle">{{ msg.components.statistique.subtitle }}</p>
+        </div>
+    </header>
+
+    <div class="stat-grid">
+        <section class="card stat-form-card">
+            <div class="stat-block">
+                <div class="stat-block-title">
+                    <i class="pi pi-calendar"></i>
+                    <span>{{ msg.components.statistique.period }}</span>
+                </div>
+
+                <div class="stat-fields-2">
+                    <p-floatlabel variant="on" class="w-full">
+                        <p-datepicker inputId="dateDebutStat" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY"
+                            [readonlyInput]="true" [(ngModel)]="dateDebut" class="w-full" />
+                        <label for="dateDebutStat">{{ msg.components.statistique.dateDebut }}</label>
+                    </p-floatlabel>
+
+                    <p-floatlabel variant="on" class="w-full">
+                        <p-datepicker inputId="dateFinStat" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY"
+                            [readonlyInput]="true" [(ngModel)]="dateFin" class="w-full" />
+                        <label for="dateFinStat">{{ msg.components.statistique.dateFin }}</label>
+                    </p-floatlabel>
+                </div>
+            </div>
+
+            <div class="stat-block">
+                <div class="stat-block-title">
+                    <i class="pi pi-filter"></i>
+                    <span>{{ msg.components.statistique.type }}</span>
+                </div>
+
+                <div class="stat-type-grid">
+                    <label class="stat-type-card" [class.stat-type-card-active]="typeEtat === 0" for="typeFacture">
+                        <p-radiobutton name="typeEtat" inputId="typeFacture" [value]="0" [(ngModel)]="typeEtat" />
+                        <i class="pi pi-file stat-type-icon"></i>
+                        <span class="stat-type-label">{{ msg.components.statistique.facture }}</span>
+                    </label>
+
+                    <label class="stat-type-card" [class.stat-type-card-active]="typeEtat === 1" for="typeLivraison">
+                        <p-radiobutton name="typeEtat" inputId="typeLivraison" [value]="1" [(ngModel)]="typeEtat" />
+                        <i class="pi pi-truck stat-type-icon"></i>
+                        <span class="stat-type-label">{{ msg.components.statistique.livraison }}</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="stat-block">
+                <div class="stat-block-title">
+                    <i class="pi pi-user"></i>
+                    <span>{{ msg.components.statistique.client }}</span>
+                </div>
+
+                <p-floatlabel variant="on" class="w-full">
+                    <p-select inputId="clientStat" [(ngModel)]="repertoireId" [options]="listClients"
+                        optionLabel="designation" optionValue="id" [filter]="true" filterBy="designation"
+                        appendTo="body" class="w-full" />
+                    <label for="clientStat">{{ msg.components.statistique.client }}</label>
+                </p-floatlabel>
+            </div>
+
+            <div class="stat-actions">
+                <p-button [label]="msg.components.statistique.vider" icon="pi pi-refresh" severity="secondary"
+                    [outlined]="true" (click)="vider()" />
+                <p-button [label]="msg.components.statistique.consulter" icon="pi pi-print" severity="success"
+                    (click)="imprimer()" />
+            </div>
+        </section>
+
+        <aside class="card stat-preview-card" style="display: none;">
+            <div class="stat-preview-top">
+                <span class="stat-eyebrow">{{ msg.components.statistique.preview }}</span>
+                <span class="stat-badge">
+                    <i class="pi pi-file-pdf"></i>
+                    PDF
+                </span>
+            </div>
+
+            <h2 class="stat-preview-title">{{ typeLabel }}</h2>
+
+            <div class="stat-summary">
+                <div class="stat-summary-row">
+                    <span>{{ msg.components.statistique.period }}</span>
+                    <strong>{{ periodLabel }}</strong>
+                </div>
+                <div class="stat-summary-row">
+                    <span>{{ msg.components.statistique.client }}</span>
+                    <strong>{{ clientLabel }}</strong>
+                </div>
+            </div>
+
+            <div class="stat-columns">
+                <span class="stat-columns-title">{{ msg.components.statistique.columns }}</span>
+                <ul>
+                    @for (column of previewColumns; track column) {
+                        <li>
+                            <i class="pi pi-check-circle"></i>
+                            <span>{{ column }}</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+
+            <div class="stat-hint">
+                <i class="pi pi-info-circle"></i>
+                <span>{{ msg.components.statistique.newTab }}</span>
+            </div>
+        </aside>
+    </div>
+</div>

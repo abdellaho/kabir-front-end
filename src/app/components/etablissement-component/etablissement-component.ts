@@ -27,7 +27,7 @@ import { PasswordModule } from 'primeng/password';
 import { DatePickerModule } from 'primeng/datepicker';
 import { RippleModule } from 'primeng/ripple';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
-import { returnValueOfNumberProperty } from '@/shared/classes/generic-methods';
+import { normaliserPourcentage, returnValueOfNumberProperty } from '@/shared/classes/generic-methods';
 import { RepertoireValidator } from '@/validators/repertoire-validator';
 import { MessageModule } from 'primeng/message';
 
@@ -121,7 +121,8 @@ export class EtablissementComponent implements OnInit {
                 lienDbDump: [''],
                 lienBackupDB: [''],
                 cheminBD: [''],
-                pourcentageLiv: [''],
+                pourcentageLiv: [0, [Validators.min(0), Validators.max(100)]],
+                pourcentageLivExterne: [0, [Validators.min(0), Validators.max(100)]],
                 patente: [''],
                 siteweb: [''],
                 port: [null],
@@ -207,7 +208,8 @@ export class EtablissementComponent implements OnInit {
         etablissement.paswordMailFake = formGroup.get('paswordMail')?.value;
         etablissement.patente = formGroup.get('patente')?.value;
         etablissement.port = formGroup.get('port')?.value ?? 0;
-        etablissement.pourcentageLiv = formGroup.get('pourcentageLiv')?.value;
+        etablissement.pourcentageLiv = normaliserPourcentage(formGroup.get('pourcentageLiv')?.value);
+        etablissement.pourcentageLivExterne = normaliserPourcentage(formGroup.get('pourcentageLivExterne')?.value);
         etablissement.siteweb = formGroup.get('siteweb')?.value;
         etablissement.tel1 = formGroup.get('tel1')?.value;
         etablissement.tel2 = formGroup.get('tel2')?.value;

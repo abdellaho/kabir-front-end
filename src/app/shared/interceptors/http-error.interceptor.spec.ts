@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { APP_MESSAGES } from '@/shared/classes/app-messages';
 import { Erreur } from '@/shared/classes/erreur';
+import { LoadingService } from '@/shared/services/loading-service';
 import { StateService } from '@/state/state-service';
 import { httpErrorInterceptor } from './http-error.interceptor';
 
@@ -72,5 +73,29 @@ describe('httpErrorInterceptor - backend unreachable (FEATURE 8)', () => {
         httpMock.expectOne('/api/recovered').flush({ ok: true }, { status: 200, statusText: 'OK' });
 
         expect(stateService.getState().backendUnreachable).toBeFalse();
+    });
+
+    it('an HTTP error hides the global loading bar', () => {
+        const loadingService = TestBed.inject(LoadingService);
+        let loading = false;
+        loadingService.loading$.subscribe((value) => (loading = value));
+
+        loadingService.show();
+        httpClient.get('/api/error').subscribe({ error: () => undefined });
+        httpMock.expectOne('/api/error').flush('boom', { status: 500, statusText: 'Server Error' });
+
+        expect(loading).toBeFalse();
+    });
+
+    it('a successful response also hides the global loading bar', () => {
+        const loadingService = TestBed.inject(LoadingService);
+        let loading = false;
+        loadingService.loading$.subscribe((value) => (loading = value));
+
+        loadingService.show();
+        httpClient.get('/api/ok').subscribe();
+        httpMock.expectOne('/api/ok').flush({ ok: true }, { status: 200, statusText: 'OK' });
+
+        expect(loading).toBeFalse();
     });
 });

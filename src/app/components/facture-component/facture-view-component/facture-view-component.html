@@ -13,14 +13,19 @@
 
                     @if(role.isAdmin) {
                         <div class="flex gap-2 flex-shrink-0">
+                            <p-button [label]="msg.buttons.consulterChequeFacture" (click)="viderConsulter(0)" icon="pi pi-print" severity="help" />
+                            <p-button [label]="msg.buttons.consulterClient" (click)="viderConsulter(4)" icon="pi pi-print" severity="warn" />
+                        </div>  
+                    }
+
+                    @if(role.isAdmin) {
+                        <div class="flex gap-2 flex-shrink-0">
                             <p-button [label]="msg.components.livraison.generateBackupSql" (click)="generateBackupSQL()" icon="pi pi-database" severity="success" />
                         </div>
                     }
 
                     @if(role.canModify) {
                         <div class="flex gap-2 flex-shrink-0" style="display: none;">
-                            <p-button [label]="msg.buttons.consulterClient" (click)="viderConsulter(4)" icon="pi pi-print" severity="help" />
-                            <p-button [label]="msg.buttons.consulterCheque" (click)="viderConsulter(0)" icon="pi pi-print" severity="help" />
                             <p-button [label]="msg.buttons.consulterTv" (click)="viderConsulter(1)" icon="pi pi-print" severity="help" />
                             <p-button [label]="msg.buttons.consulterBilan" (click)="viderConsulter(2)" icon="pi pi-print" severity="help" />
                             <p-button [label]="msg.buttons.consulterProduit" (click)="viderConsulter(3)" icon="pi pi-print" severity="help" />
@@ -32,7 +37,7 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable" [value]="listFacture" dataKey="id"
+            <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listFacture" dataKey="id"
                 selectionMode="single" [(selection)]="selectedFacture" [metaKeySelection]="false"
                 [rows]="10" 
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
@@ -156,7 +161,7 @@
 
                         <td>
                             {{ p.numCheque }}
-                            @if (p.dateReglement2 !== null && p.dateReglement2 !== '' && p.typeReglment === 1) {
+                            @if (p.dateReglement2 !== null && p.dateReglement2 !== '' && p.typeReglment2 === 1) {
                                 <br />
                                 {{ p.numCheque2 }}
                             }

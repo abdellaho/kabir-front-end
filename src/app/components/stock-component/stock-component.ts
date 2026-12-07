@@ -213,11 +213,22 @@ export class StockComponent {
         return stockSearch;
     }
 
+    private withRemiseMaxEffective(stock: Stock): Stock {
+        const remiseMaxEffective =
+            stock.remiseMax4 > 0 ? stock.remiseMax4 :
+            stock.remiseMax3 > 0 ? stock.remiseMax3 :
+            stock.remiseMax2 > 0 ? stock.remiseMax2 :
+            stock.remiseMax1 > 0 ? stock.remiseMax1 :
+            0;
+
+        return { ...stock, remiseMaxEffective };
+    }
+
     getAllStock(): void {
         let stockSearch: Stock = this.initStockSearch(false, false);
         this.stockService.searchWithDeleteOption(stockSearch).subscribe({
             next: (data: Stock[]) => {
-                this.listStock = data;
+                this.listStock = data.map((stock) => this.withRemiseMaxEffective(stock));
             },
             error: (error: any) => {
                 console.error(error);
@@ -233,7 +244,7 @@ export class StockComponent {
 
         this.stockService.search(stockSearch).subscribe({
             next: (data: Stock[]) => {
-                this.listStock = data;
+                this.listStock = data.map((stock) => this.withRemiseMaxEffective(stock));
             },
             error: (error: any) => {
                 console.error(error);
@@ -249,7 +260,7 @@ export class StockComponent {
 
         this.stockService.search(stockSearch).subscribe({
             next: (data: Stock[]) => {
-                this.listStock = data;
+                this.listStock = data.map((stock) => this.withRemiseMaxEffective(stock));
             },
             error: (error: any) => {
                 console.error(error);
@@ -467,6 +478,8 @@ export class StockComponent {
     }
 
     updateList(stock: Stock, list: Stock[], operationType: OperationType, id?: bigint): Stock[] {
+        stock = this.withRemiseMaxEffective(stock);
+
         if (operationType === OperationType.ADD) {
             list = [...list, stock];
         } else if (operationType === OperationType.MODIFY) {
