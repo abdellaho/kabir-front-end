@@ -17,11 +17,11 @@
             </p-toolbar>
 
             <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listBonSortie" dataKey="id"
-                [rows]="10"
+                [rows]="20"
                 selectionMode="single" [(selection)]="selectedBonSortie" dataKey="id"
                 sortMode="multiple" [multiSortMeta]="[{ field: 'dateOperation', order: -1 }]" [showGridlines]="true" [paginator]="true"
                 [globalFilterFields]="['codeSortie', 'dateOperation', 'commercialDesignation', 'mnt']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>

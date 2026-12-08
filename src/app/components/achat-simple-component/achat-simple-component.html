@@ -96,8 +96,8 @@
             <ng-template pTemplate="content">
                 <div [formGroup]="formGroup" class="p-fluid">
                     <div class="card flex flex-col gap-2">
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-2/4">
+                        <div class="grid grid-cols-1 md:grid-cols-10 gap-1">
+                            <div class="md:col-span-4 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="fournisseurId" inputId="fournisseurId" class="w-full custom-select"
                                         [filter]="true" filterBy="designation" [resetFilterOnHide]="true"
@@ -107,7 +107,7 @@
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/4">
+                            <div class="md:col-span-3 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-date-picker id="dateOperation" formControlName="dateOperation" appendTo="body" class="w-full"
                                         [dateFormat]="msg.formats.date_Format_DDMMYY" required
@@ -121,7 +121,7 @@
                                 }
                             </div>
 
-                            <div class="w-full md:w-1/4">
+                            <div class="md:col-span-3 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <input pInputText id="numBlExterne" formControlName="numBlExterne" class="w-full" inputStyleClass="w-full"/>
                                     <label for="numBlExterne">{{ msg.components.achatSimple.numBlExterne }}</label>
@@ -129,8 +129,8 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-2/4">
+                        <div class="grid grid-cols-1 md:grid-cols-10 gap-1">
+                            <div class="md:col-span-4 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="stockId" inputId="stockId" class="w-full custom-select"
                                         [filter]="true" filterBy="designation" [resetFilterOnHide]="true"
@@ -140,14 +140,14 @@
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/4">
+                            <div class="md:col-span-3 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-input-number id="prixAchat" formControlName="prixAchat" [maxFractionDigits]="2" class="w-full" inputStyleClass="w-full" />
                                     <label for="prixAchat">{{ msg.components.achatSimple.prixAchat }}</label>
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/4">
+                            <div class="md:col-span-3 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-input-number id="remise" formControlName="remise" [maxFractionDigits]="2" class="w-full" inputStyleClass="w-full" [max]="100" />
                                     <label for="remise">{{ msg.components.achatSimple.remise }}</label>
@@ -155,22 +155,22 @@
                             </div>
                         </div>
                         
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-2/4">
+                        <div class="grid grid-cols-1 md:grid-cols-10 gap-1">
+                            <div class="md:col-span-4 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-input-number id="qte" formControlName="qte" class="w-full" inputStyleClass="w-full" />
                                     <label for="qte">{{ msg.components.achatSimple.qte }}</label>
                                 </p-floatlabel>
                             </div>
                                    
-                            <div class="w-full md:w-1/4">
+                            <div class="md:col-span-3 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-input-number id="uniteGratuite" formControlName="uniteGratuite" class="w-full" inputStyleClass="w-full" />
                                     <label for="uniteGratuite">{{ msg.components.achatSimple.uniteGratuite }}</label>
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/4">
+                            <div class="md:col-span-3 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-input-number id="montant" formControlName="montant" appendTo="body" [maxFractionDigits]="2" class="w-full"
                                         inputStyleClass="w-full" [ngClass]="{ 'ng-invalid ng-dirty': submitted && formGroup.get('montant')?.invalid }" />

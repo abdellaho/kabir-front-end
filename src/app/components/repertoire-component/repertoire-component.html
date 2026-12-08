@@ -140,7 +140,7 @@
                         <td>
                             @if (p.observation?.trim()) {
                                 <div style="text-align: center;">
-                                    <p-button icon="pi pi-eye" severity="info" rounded [ariaLabel]="msg.components.repertoire.observation"
+                                    <p-button icon="pi pi-eye" severity="danger" rounded [ariaLabel]="msg.components.repertoire.observation"
                                     [pTooltip]="p.observation" tooltipPosition="top" tooltipStyleClass="repertoire-observation-tooltip"
                                     (click)="afficherObservation(p)" />
                                 </div>

@@ -14,12 +14,6 @@
                     @if(role.isAdmin) {
                         <div class="flex gap-2 flex-shrink-0">
                             <p-button [label]="msg.buttons.consulterChequeFacture" (click)="viderConsulter(0)" icon="pi pi-print" severity="help" />
-                            <p-button [label]="msg.buttons.consulterClient" (click)="viderConsulter(4)" icon="pi pi-print" severity="warn" />
-                        </div>  
-                    }
-
-                    @if(role.isAdmin) {
-                        <div class="flex gap-2 flex-shrink-0">
                             <p-button [label]="msg.components.livraison.generateBackupSql" (click)="generateBackupSQL()" icon="pi pi-database" severity="success" />
                         </div>
                     }
@@ -39,10 +33,10 @@
 
             <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listFacture" dataKey="id"
                 selectionMode="single" [(selection)]="selectedFacture" [metaKeySelection]="false"
-                [rows]="10" 
+                [rows]="20" 
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
                 [globalFilterFields]="['codeBF', 'sysDate', 'dateBF', 'mantantBF','dateReglement', 'dateReglement2', 'dateReglement3', 'dateReglement4', 'mntReglement', 'mntReglement2', 'mntReglement3', 'mntReglement4', 'fournisseurDesignation', 'repertoireDesignation', 'repertoireIce']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>
@@ -259,18 +253,25 @@
 <p-dialog [(visible)]="dialogConsulter" [header]="msg.components.facture.imprimer.label" [modal]="true"
     [style]="{ width: '600px', maxWidth: '100%' }" [breakpoints]="{ '960px': '90vw', '640px': '95vw' }" [closable]="false">
     <ng-template pTemplate="content">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" style="margin-top: 5px;">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" style="margin-top: 5px;">
             <div class="flex flex-col">
                 <p-floatlabel variant="on">
-                    <p-datepicker inputId="dateDebutImpr" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" [readonlyInput]="true" [(ngModel)]="dateDebutImpr" class="w-full" />
+                    <p-datepicker inputId="dateDebutImpr" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" [readonlyInput]="true" [(ngModel)]="dateDebutImpr" class="w-full" inputStyleClass="w-full" />
                     <label for="dateDebutImpr">{{ msg.components.facture.imprimer.dateDebut }}</label>
                 </p-floatlabel>
             </div>
 
             <div class="flex flex-col">
                 <p-floatlabel variant="on">
-                    <p-datepicker inputId="dateFinImpr" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" [readonlyInput]="true" [(ngModel)]="dateFinImpr" class="w-full" />
+                    <p-datepicker inputId="dateFinImpr" appendTo="body" [dateFormat]="msg.formats.date_Format_DDMMYY" [readonlyInput]="true" [(ngModel)]="dateFinImpr" class="w-full" inputStyleClass="w-full" />
                     <label for="dateFinImpr">{{ msg.components.facture.imprimer.dateFin }}</label>
+                </p-floatlabel>
+            </div>
+
+            <div class="flex flex-col">
+                <p-floatlabel variant="on">
+                    <p-select inputId="etatImpr" [(ngModel)]="etatConsultation" [options]="etatOptions" optionLabel="label" optionValue="value" appendTo="body" class="w-full" />
+                    <label for="etatImpr">{{ msg.components.facture.imprimer.etat }}</label>
                 </p-floatlabel>
             </div>
 

@@ -18,7 +18,7 @@
                     </div>
 
                     <div class="my-2">
-                        <button pButton pRipple [label]="msg.buttons.imprimer" icon="pi pi-print" class="p-button-secondary mr-2" (click)="viderImprimer(1)"></button>
+                        <button [hidden]="true" pButton pRipple [label]="msg.buttons.imprimer" icon="pi pi-print" class="p-button-secondary mr-2" (click)="viderImprimer(1)"></button>
                     </div>
                 </ng-template>
 
@@ -129,7 +129,7 @@
             </p-table>
         </div>
 
-        <p-dialog [(visible)]="dialogAjouter" [style]="{ width: '50%', maxWidth: '100%' }"
+        <p-dialog [(visible)]="dialogAjouter" [style]="{ width: '720px', maxWidth: '95vw' }"
             [breakpoints]="{ '800px': '90vw', '600px': '95vw' }"
             [header]="`${msg.messages.miseAJour} ${msg.components.achatFacture.label}`" [modal]="true" class="p-fluid"
             [closable]="false">
@@ -137,8 +137,8 @@
             <ng-template pTemplate="content">
                 <div [formGroup]="formGroup" class="p-fluid">
                     <div class="flex flex-col gap-2" style="margin-top: 1rem;">
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-3/6">
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-1">
+                            <div class="md:col-span-2 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="fournisseurId" inputId="fournisseurId" (onChange)="onChangeFournisseurId()"
                                         [filter]="true" filterBy="designation" [resetFilterOnHide]="true"
@@ -148,21 +148,21 @@
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/6">
+                            <div class="min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <input pInputText formControlName="ice" inputId="ice" class="w-full" />
                                     <label for="ice">{{ msg.components.achatFacture.fournisseurICE }}</label>
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/6">
+                            <div class="min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <input pInputText formControlName="numeroFacExterne" inputId="numeroFacExterne" class="w-full" />
                                     <label for="numeroFacExterne">{{ msg.components.achatFacture.numeroFacExterne }}</label>
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/6">
+                            <div class="min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-date-picker id="dateAF" formControlName="dateAF" appendTo="body"
                                         [dateFormat]="msg.formats.date_Format_DDMMYY" required class="w-full" inputStyleClass="w-full"
@@ -176,8 +176,8 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-row gap-1">
-                            <div class="w-full md:w-3/6">
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-1">
+                            <div class="md:col-span-2 min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="stockId" inputId="stockId"
                                         [filter]="true" filterBy="designation" [resetFilterOnHide]="true"
@@ -187,7 +187,7 @@
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/6">
+                            <div class="min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <p-select formControlName="typeReglment" inputId="typeReglment" [options]="typeReglements"
                                         appendTo="body" optionLabel="label" optionValue="value" style="height: 30px;" class="w-full" />
@@ -195,7 +195,7 @@
                                 </p-floatlabel>
                             </div>
 
-                            <div class="w-full md:w-1/6">
+                            <div class="min-w-0">
                                 <p-floatlabel class="w-full" variant="on">
                                     <input pInputText id="numCheque" formControlName="numCheque" class="w-full" />
                                     <label for="numCheque">{{ msg.components.achatFacture.numCheque }}</label>
@@ -205,7 +205,7 @@
                                 }
                             </div>
 
-                            <div class="w-full md:w-1/6">
+                            <div class="min-w-0">
                                 <p-floatlabel variant="on" class="w-full">
                                     <p-date-picker id="dateReglement" formControlName="dateReglement" appendTo="body"
                                         [dateFormat]="msg.formats.date_Format_DDMMYY" required class="w-full" inputStyleClass="w-full"
@@ -535,7 +535,7 @@
         <p-dialog [(visible)]="dialogConsulter" [header]="msg.buttons.consulter" [modal]="true"
             [style]="{ width: '600px', maxWidth: '100%' }" [breakpoints]="{ '960px': '90vw', '640px': '95vw' }" [closable]="false">
             <ng-template pTemplate="content">
-                <div [formGroup]="formGroupConsulter" class="p-fluid">
+                <div [formGroup]="formGroupConsulter" class="p-fluid" style="margin-top: 5px;">
                     <div class="flex flex-wrap gap-2 mb-3">
                         <div class="flex flex-col grow basis-0 min-w-[200px]">
                             <p-floatlabel variant="on" class="w-full">

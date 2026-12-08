@@ -61,6 +61,12 @@ export class FactureViewComponent implements OnInit {
     mapOfRepertoire: Map<number, string> = new Map<number, string>();
     mapOfRepertoireICE: Map<number, string> = new Map<number, string>();
     typeReglements: { label: string; value: number }[] = filteredTypeReglement;
+    /** Dialog "Etat" dropdown: 0 = Etat simple (current report), 4 = Etat comptable (client report, all clients). */
+    etatOptions: { label: string; value: number }[] = [
+        { label: APP_MESSAGES.buttons.etatSimple, value: 0 },
+        { label: APP_MESSAGES.buttons.etatComptable, value: 4 }
+    ];
+    etatConsultation: number = 0;
     dialogSupprimer: boolean = false;
     dialogConsulter: boolean = false;
     typeImpression: number | null = null;
@@ -465,6 +471,7 @@ export class FactureViewComponent implements OnInit {
 
     viderConsulter(type: number): void {
         this.typeImpression = type;
+        this.etatConsultation = type === 4 ? 4 : 0;
         this.dateDebutImpr = null;
         this.dateFinImpr = null;
         this.stockIdImpr = 0;
@@ -491,7 +498,9 @@ export class FactureViewComponent implements OnInit {
 
         this.loadingService.show();
         const request: FacturePrintRequest = initObjectFacturePrintRequest();
-        request.type = this.typeImpression;
+        request.type = (this.typeImpression === 0 || this.typeImpression === 4)
+            ? this.etatConsultation
+            : this.typeImpression;
         request.dateDebut = this.dateDebutImpr ? toLocalDate(mapToDateTimeBackEnd(this.dateDebutImpr)) : null;
         request.dateFin = this.dateFinImpr ? toLocalDate(mapToDateTimeBackEnd(this.dateFinImpr)) : null;
         request.stockId = this.stockIdImpr != null ? Number(this.stockIdImpr) : null;

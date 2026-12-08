@@ -14,10 +14,10 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCompta" dataKey="id" [rows]="10"
+            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCompta" dataKey="id" [rows]="20"
                 selectionMode="single" [(selection)]="selectedCompta"
                 [showGridlines]="true" [paginator]="true" [globalFilterFields]="['dateDebut', 'dateFin', 'montantTVAPrecedent', 'montantTVAAchat', 'montantTVAVente', 'resutMnt']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>

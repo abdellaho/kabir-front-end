@@ -16,11 +16,11 @@
             </p-toolbar>
 
             <p-table #dt size="small" class="p-datatable-sm my-custom-datatable rows-34" [value]="listEntretien" dataKey="id"
-                [rows]="10"
+                [rows]="20"
                 selectionMode="single" [(selection)]="selectedEntretien" dataKey="id"
                 sortMode="multiple" [showGridlines]="true" [paginator]="true"
                 [globalFilterFields]="['dateEntretien', 'voitureNumVoiture', 'kmDetecte', 'kmMax']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>

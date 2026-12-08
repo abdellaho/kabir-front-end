@@ -14,10 +14,10 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCaisse" dataKey="id" [rows]="10"
+            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCaisse" dataKey="id" [rows]="20"
                 selectionMode="single" [(selection)]="selectedCaisse"
                 [showGridlines]="true" [paginator]="true" [globalFilterFields]="['designation', 'numFacture', 'date', 'montant']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>

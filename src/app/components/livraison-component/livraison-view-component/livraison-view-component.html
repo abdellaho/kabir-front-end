@@ -79,14 +79,14 @@
 
                 <ng-template #header>
                     <tr>
-                        <th pSortableColumn="codeBl" style="width: 6%">
+                        <th pSortableColumn="codeBl" style="width: 4.5%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.livraison.codeBl }}
                                 <p-sortIcon field="codeBl" />
                             </div>
                         </th>
 
-                        <th pSortableColumn="dateBl" style="width: 6%">
+                        <th pSortableColumn="dateBl" style="width: 5.5%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.livraison.dateBl }}
                                 <p-sortIcon field="dateBl" />
@@ -100,9 +100,9 @@
                             </div>
                         </th>
 
-                        <th style="width: 3%"></th>
+                        <th style="width: 2.5%"></th>
 
-                        <th pSortableColumn="personnelDesignation" style="width: 7%">
+                        <th pSortableColumn="personnelDesignation" style="width: 10%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.livraison.personnelId }}
                                 <p-sortIcon field="personnelDesignation" />
@@ -156,16 +156,14 @@
                             </div>
                         </th>
 
-                        <th pSortableColumn="reglerNonRegler" style="width: 3%">
+                        <th pSortableColumn="reglerNonRegler" style="width: 2.5%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.livraison.etat }}
                                 <p-sortIcon field="reglerNonRegler" />
                             </div>
                         </th>
 
-                        @if (!corbeilleMode) {
-                            <th style="width: 3%">{{ msg.buttons.actions }}</th>
-                        }
+                        <th style="width: 3%">{{ msg.buttons.actions }}</th>
                     </tr>
                 </ng-template>
 
@@ -177,7 +175,7 @@
                         <td>
                             @if (p.repertoireObservation?.trim()) {
                                 <div style="text-align: center;">
-                                    <p-button icon="pi pi-eye" severity="info" rounded [ariaLabel]="msg.components.repertoire.observation"
+                                    <p-button icon="pi pi-eye" severity="danger" rounded [ariaLabel]="msg.components.repertoire.observation"
                                         [pTooltip]="p.repertoireObservation" tooltipPosition="top" tooltipStyleClass="repertoire-observation-tooltip"
                                         (click)="afficherObservation(p)" />
                                 </div>
@@ -218,16 +216,18 @@
                         </td>
 
                         <td>
-                            {{ p.numCheque }}
-                            @if (p.dateReglement2 !== null && p.dateReglement2 !== '' && p.typeReglment2 === 1) {
+                            @if (p.typeReglment !== 0) {
+                                {{ p.numCheque }}
+                            }
+                            @if (p.dateReglement2 !== null && p.dateReglement2 !== '' && p.typeReglment2 !== 0) {
                                 <br />
                                 {{ p.numCheque2 }}
                             }
-                            @if (p.dateReglement3 !== null && p.dateReglement3 !== '' && p.typeReglment3 === 1) {
+                            @if (p.dateReglement3 !== null && p.dateReglement3 !== '' && p.typeReglment3 !== 0) {
                                 <br />
                                 {{ p.numCheque3 }}
                             }
-                            @if (p.dateReglement4 !== null && p.dateReglement4 !== '' && p.typeReglment4 === 1) {
+                            @if (p.dateReglement4 !== null && p.dateReglement4 !== '' && p.typeReglment4 !== 0) {
                                 <br />
                                 {{ p.numCheque4 }}
                             }
@@ -259,9 +259,9 @@
                             </div>
                         </td>
                         
-                        @if (!corbeilleMode) {
-                            <td style="width: 10%; min-width: 7rem">
-                                <div class="flex gap-2">
+                        <td style="width: 10%; min-width: 7rem">
+                            <div class="flex gap-2">
+                                @if (!corbeilleMode) {
                                     @if (role.canModify && areInTheSameDay(p.sysDate)) {
                                         <p-button (click)="recupperer(1, p)" icon="pi pi-pencil" severity="success" rounded [title]="msg.buttons.modifier" />
                                     }
@@ -272,12 +272,14 @@
                                     @if (p.facturer === false && role.canModify && areInTheSameDay(p.sysDate)) {
                                         <p-button (click)="viderAjouterFacture(p)" icon="pi pi-file" severity="info" rounded [title]="msg.buttons.facturer" />
                                     }
-                                    <p-button (click)="imprimerBonLivraison(p.id)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
-                                    <p-button (click)="imprimerClient(p.id)" icon="pi pi-print" severity="contrast" rounded [title]="msg.buttons.imprimer" />
+                                }
+                                <p-button (click)="imprimerBonLivraison(p.id)" icon="pi pi-print" severity="help" rounded [title]="msg.buttons.imprimer" />
+                                @if (!corbeilleMode) {
                                     <p-button (click)="openCloseDialogLivrer(true, p)" icon="pi pi-undo" severity="warn" rounded [title]="msg.buttons.livrer" />
-                                </div>
-                            </td>
-                        }
+                                    <p-button (click)="imprimerClient(p.id)" icon="pi pi-print" severity="contrast" rounded [title]="msg.buttons.imprimer" />
+                                }
+                            </div>
+                        </td>
                     </tr>
                 </ng-template>
 

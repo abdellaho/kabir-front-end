@@ -14,11 +14,11 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCheque" dataKey="id" [rows]="10"
+            <p-table #dt size="small" class="p-datatable-sm rows-34" [value]="listCheque" dataKey="id" [rows]="20"
                 selectionMode="single" [(selection)]="selectedCheque"
                 sortMode="multiple" [multiSortMeta]="[{ field: 'etatcheque', order: 1 }, { field: 'dateCheque', order: 1 }]"
                 [showGridlines]="true" [paginator]="true" [globalFilterFields]="['fournisseurDesignation', 'numero', 'dateCheque', 'montant', 'etatcheque']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>
@@ -37,16 +37,17 @@
                             </div>
                         </th>
 
-                        <th pSortableColumn="dateCheque" style="width: 10%">
-                            <div class="flex items-center gap-2">
-                                {{ msg.components.cheque.dateCheque }}
-                                <p-sortIcon field="dateCheque" />
-                            </div>
-
                         <th pSortableColumn="montant" style="width: 10%">
                             <div class="flex items-center gap-2">
                                 {{ msg.components.cheque.montant }}
                                 <p-sortIcon field="montant" />
+                            </div>
+                        </th>
+
+                        <th pSortableColumn="dateCheque" style="width: 10%">
+                            <div class="flex items-center gap-2">
+                                {{ msg.components.cheque.dateCheque }}
+                                <p-sortIcon field="dateCheque" />
                             </div>
                         </th>
 
@@ -65,8 +66,8 @@
                     <tr [pSelectableRow]="p">
                         <td>{{ p.fournisseurDesignation }}</td>
                         <td>{{ p.numero }}</td>
-                        <td>{{ p.dateCheque | date:'dd/MM/yyyy' }}</td>
                         <td>{{ p.montant | number:'1.2-2' }}</td>
+                        <td>{{ p.dateCheque | date:'dd/MM/yyyy' }}</td>
                         <td>
                             <div [style]="p.etatcheque === true ? 'background-color: darkgreen; color: darkgreen' : 'background-color: red; color: red'" class="p-tag p-tag-success">
                                 {{ p.etatcheque }}

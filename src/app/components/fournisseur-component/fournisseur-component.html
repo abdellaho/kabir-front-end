@@ -31,10 +31,10 @@
                 </ng-template>
             </p-toolbar>
 
-            <p-table #dt class="rows-34" [value]="listFournisseur" dataKey="id" [rows]="10"
+            <p-table #dt class="rows-34" [value]="listFournisseur" dataKey="id" [rows]="20"
                 selectionMode="single" [(selection)]="selectedFournisseur"
                 [showGridlines]="true" [paginator]="true" [globalFilterFields]="['designation', 'type', 'tel1', 'tel2']"
-                [rowsPerPageOptions]="[10, 20, 30]" [showCurrentPageReport]="true"
+                [rowsPerPageOptions]="[10, 20, 30, 40]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="({currentPage} sur {totalPages})" [rowHover]="true">
 
                 <ng-template #header>
